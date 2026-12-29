@@ -10,7 +10,11 @@ import InsertDriveFileOutlinedIcon from "@mui/icons-material/InsertDriveFileOutl
 import LocationOnOutlinedIcon from "@mui/icons-material/LocationOnOutlined"
 import ScheduleOutlinedIcon from "@mui/icons-material/ScheduleOutlined"
 import StorageOutlinedIcon from "@mui/icons-material/StorageOutlined"
+import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline"
+import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline"
+import WarningAmberOutlinedIcon from "@mui/icons-material/WarningAmberOutlined"
 import {
+  evaluateTimestampHealth,
   formatCameraName,
   formatDateTime,
   formatExposureSummary,
@@ -27,6 +31,8 @@ interface ExifPanelProps {
   variant: "card" | "viewer"
   /** Optional: highlight when this item has the largest file size in its group. */
   isLargestSize?: boolean
+  /** Optional: taken timestamps of all items in the same duplicate group. */
+  groupTimestamps?: number[]
 }
 
 function MetaRow({
@@ -110,6 +116,7 @@ export function ExifPanel({
   loading,
   variant,
   isLargestSize,
+  groupTimestamps,
 }: ExifPanelProps) {
   const dark = variant === "viewer"
 
@@ -124,12 +131,34 @@ export function ExifPanel({
   const megapixels = formatMegapixels(width, height)
   const cameraName = formatCameraName(exif?.camera)
   const exposure = formatExposureSummary(exif?.camera)
-  const takenDateTime = formatDateTime(exif?.timestamp ?? item.timestamp)
+  const timeHealth = evaluateTimestampHealth(item, exif, groupTimestamps)
+  const takenBase = formatDateTime(exif?.timestamp ?? item.timestamp)
+  const takenDateTime = takenBase
+    ? timeHealth.timezone
+      ? `${takenBase} (${timeHealth.timezone})`
+      : takenBase
+    : null
   const uploadedDateTime = formatDateTime(item.creationTimestamp)
   const source = formatSource(exif?.source)
   const location = exif?.geoLocationName
   const albums = exif?.albums
   const description = exif?.descriptionFull
+
+  const healthColor =
+    timeHealth.status === "good"
+      ? "success"
+      : timeHealth.status === "warn"
+        ? "warning"
+        : "error"
+
+  const healthIcon =
+    timeHealth.status === "good" ? (
+      <CheckCircleOutlineIcon sx={{ fontSize: 12 }} />
+    ) : timeHealth.status === "warn" ? (
+      <WarningAmberOutlinedIcon sx={{ fontSize: 12 }} />
+    ) : (
+      <ErrorOutlineIcon sx={{ fontSize: 12 }} />
+    )
 
   const qualityLabel =
     isOriginal === true
@@ -213,6 +242,38 @@ export function ExifPanel({
                 mono
               />
             )}
+
+            <Box
+              data-testid={`time-health-${item.mediaKey}`}
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: 0.5,
+              }}>
+              <Chip
+                icon={healthIcon}
+                label={timeHealth.label}
+                size="small"
+                color={healthColor}
+                variant="outlined"
+                sx={{
+                  height: 18,
+                  fontSize: 10,
+                  fontWeight: 600,
+                  "& .MuiChip-label": { px: 0.6 },
+                  "& .MuiChip-icon": { ml: 0.5, mr: -0.25 },
+                }}
+              />
+              {timeHealth.reasons.length > 0 && (
+                <Typography
+                  variant="caption"
+                  color="text.disabled"
+                  sx={{ fontSize: 10, lineHeight: 1.2 }}>
+                  {timeHealth.reasons.join(" · ")}
+                </Typography>
+              )}
+            </Box>
 
             {cameraName && (
               <MetaRow
@@ -381,6 +442,40 @@ export function ExifPanel({
                 value={takenDateTime}
               />
             )}
+            <Box
+              data-testid="viewer-time-health"
+              sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 0.75, pl: 2.75 }}>
+              <Chip
+                icon={healthIcon}
+                label={timeHealth.label}
+                size="small"
+                sx={{
+                  height: 20,
+                  fontSize: 10.5,
+                  fontWeight: 600,
+                  bgcolor:
+                    timeHealth.status === "good"
+                      ? "rgba(16,185,129,0.18)"
+                      : timeHealth.status === "warn"
+                        ? "rgba(245,158,11,0.18)"
+                        : "rgba(239,68,68,0.18)",
+                  color:
+                    timeHealth.status === "good"
+                      ? "#6EE7B7"
+                      : timeHealth.status === "warn"
+                        ? "#FCD34D"
+                        : "#FCA5A5",
+                  "& .MuiChip-icon": { color: "inherit", ml: 0.6, mr: -0.25 },
+                }}
+              />
+              {timeHealth.reasons.length > 0 && (
+                <Typography
+                  variant="caption"
+                  sx={{ fontSize: 11, color: "rgba(255,255,255,0.6)" }}>
+                  {timeHealth.reasons.join(" · ")}
+                </Typography>
+              )}
+            </Box>
             {uploadedDateTime && (
               <MetaRow
                 dark

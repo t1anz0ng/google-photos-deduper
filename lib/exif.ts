@@ -1,4 +1,4 @@
-import type { ExifCameraInfo, GpdItemExif } from "./types"
+import type { ExifCameraInfo, GpdItemExif, GpdMediaItem } from "./types"
 
 /**
  * Format a byte count into a human-readable file size (e.g. "3.4 MB", "812 KB").
@@ -229,4 +229,149 @@ export function normalizeItemInfoExt(mediaKey: string, raw: unknown): GpdItemExi
         ? info.other.trim()
         : undefined,
   }
+}
+
+/**
+ * Format a timezone offset (Google Photos returns milliseconds, e.g. 28800000 -> "UTC+08:00").
+ */
+export function formatTimezoneOffset(offsetMs?: number | null): string | null {
+  if (typeof offsetMs !== "number" || !Number.isFinite(offsetMs)) return null
+  // Guard against extreme/bogus values (valid UTC offsets are -12h to +14h)
+  const totalMinutes = Math.round(offsetMs / 60_000)
+  if (totalMinutes < -12 * 60 || totalMinutes > 14 * 60) return null
+  const sign = totalMinutes >= 0 ? "+" : "-"
+  const absMinutes = Math.abs(totalMinutes)
+  const hours = String(Math.floor(absMinutes / 60)).padStart(2, "0")
+  const mins = String(absMinutes % 60).padStart(2, "0")
+  return `UTC${sign}${hours}:${mins}`
+}
+
+/**
+ * Extract a plausible capture date from common camera/phone filenames
+ * (e.g. IMG_20230814_184211.jpg, 2023-08-14 18.42.11.heic, IMG-20230814-WA0001.jpg).
+ * Returns epoch ms (local) or null when no plausible date is found.
+ */
+export function parseDateFromFilename(fileName?: string | null): number | null {
+  if (!fileName) return null
+  const maxYear = new Date().getFullYear() + 1
+
+  const isValid = (y: number, m: number, d: number) =>
+    y >= 1990 && y <= maxYear && m >= 1 && m <= 12 && d >= 1 && d <= 31
+
+  // YYYYMMDD[_-]HHMMSS
+  let match = fileName.match(/(?:^|[^0-9])(19\d{2}|20\d{2})(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])[_-]([01]\d|2[0-3])([0-5]\d)([0-5]\d)(?:[^0-9]|$)/)
+  if (match) {
+    const [, y, m, d, hh, mm, ss] = match
+    if (isValid(+y, +m, +d)) return new Date(+y, +m - 1, +d, +hh, +mm, +ss).getTime()
+  }
+
+  // YYYY-MM-DD[_ .]HH[-.]MM[-.]SS
+  match = fileName.match(/(?:^|[^0-9])(19\d{2}|20\d{2})[-_.](0[1-9]|1[0-2])[-_.](0[1-9]|[12]\d|3[01])[_ .]([01]\d|2[0-3])[-_.]([0-5]\d)[-_.]([0-5]\d)(?:[^0-9]|$)/)
+  if (match) {
+    const [, y, m, d, hh, mm, ss] = match
+    if (isValid(+y, +m, +d)) return new Date(+y, +m - 1, +d, +hh, +mm, +ss).getTime()
+  }
+
+  // Date only: YYYYMMDD or YYYY-MM-DD
+  match = fileName.match(/(?:^|[^0-9])(19\d{2}|20\d{2})[-_.]?(0[1-9]|1[0-2])[-_.]?(0[1-9]|[12]\d|3[01])(?:[^0-9]|$)/)
+  if (match) {
+    const [, y, m, d] = match
+    if (isValid(+y, +m, +d)) return new Date(+y, +m - 1, +d, 12, 0, 0).getTime()
+  }
+
+  return null
+}
+
+export interface TimestampHealth {
+  status: "good" | "warn" | "bad"
+  label: string
+  reasons: string[]
+  timezone: string | null
+  filenameDate: string | null
+}
+
+const ONE_MINUTE_MS = 60_000
+const ONE_DAY_MS = 86_400_000
+
+/**
+ * Evaluate how trustworthy an item's taken timestamp is using filename date,
+ * timezone offset, camera EXIF, upload timestamp, and sibling timestamps.
+ */
+export function evaluateTimestampHealth(
+  item: Pick<GpdMediaItem, "timestamp" | "creationTimestamp" | "fileName">,
+  exif: GpdItemExif | null | undefined,
+  groupTimestamps?: number[],
+): TimestampHealth {
+  const taken = exif?.timestamp ?? item.timestamp
+  const uploaded = item.creationTimestamp
+  const fileName = exif?.fileName ?? item.fileName
+  const timezone = formatTimezoneOffset(exif?.timezoneOffset)
+  const filenameTs = parseDateFromFilename(fileName)
+  const filenameDate = filenameTs ? formatShortDate(filenameTs) : null
+
+  const reasons: string[] = []
+  let status: "good" | "warn" | "bad" = "good"
+
+  const escalate = (next: "warn" | "bad") => {
+    if (next === "bad" || status === "good") status = next
+  }
+
+  // 1. Missing or obviously bogus timestamp
+  if (!taken || !Number.isFinite(taken) || taken <= 0) {
+    escalate("bad")
+    reasons.push("Missing date")
+  } else {
+    const year = new Date(taken).getFullYear()
+    if (year <= 1980) {
+      escalate("bad")
+      reasons.push(`Bogus year (${year})`)
+    } else if (taken > Date.now() + ONE_DAY_MS) {
+      escalate("bad")
+      reasons.push("Future date")
+    }
+  }
+
+  // 2. Filename date mismatch (> 1 day difference)
+  if (taken && filenameTs && Math.abs(taken - filenameTs) > ONE_DAY_MS) {
+    escalate("warn")
+    reasons.push(`≠ filename ${filenameDate}`)
+  }
+
+  // 3. Taken equals Upload time (often indicates stripped EXIF fallback)
+  if (taken && uploaded && Math.abs(taken - uploaded) <= 5_000) {
+    escalate("warn")
+    reasons.push("Taken = Upload")
+  }
+
+  // 4. Compare against other items in the same duplicate group
+  if (taken && groupTimestamps && groupTimestamps.length > 1) {
+    const realistic = groupTimestamps.filter(
+      (ts) => Number.isFinite(ts) && ts > 0 && new Date(ts).getFullYear() > 1980 && ts <= Date.now() + ONE_DAY_MS
+    )
+    if (realistic.length > 1) {
+      const earliest = Math.min(...realistic)
+      if (taken - earliest > ONE_MINUTE_MS) {
+        escalate("warn")
+        reasons.push("Later than dup")
+      }
+    }
+  }
+
+  // 5. Missing timezone offset (only check once EXIF payload has loaded)
+  if (exif && exif.timezoneOffset === undefined) {
+    escalate("warn")
+    reasons.push("No timezone")
+  }
+
+  // Positive signal when no issues found
+  if (status === "good") {
+    if (filenameTs && taken && Math.abs(taken - filenameTs) <= ONE_DAY_MS) {
+      reasons.push("Matches filename")
+    } else if (exif?.camera && timezone) {
+      reasons.push("Has EXIF & TZ")
+    }
+  }
+
+  const label = status === "good" ? "Time OK" : status === "warn" ? "Check time" : "Bad time"
+  return { status, label, reasons, timezone, filenameDate }
 }

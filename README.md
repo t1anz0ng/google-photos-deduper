@@ -7,7 +7,8 @@ For the original project background, motivation, and development docs, see the u
 ## What's New in This Fork
 
 - **One-click EXIF Info switch** in the sticky toolbar (persisted in extension storage, zero extra API requests when turned off).
-- **Rich metadata on cards & full-screen viewer**: file size (highlights the largest copy in each group), Original vs. Storage saver quality badge, megapixels, exact taken time (with seconds), camera make/model, exposure summary, upload source, location, and albums.
+- **Rich metadata on cards & full-screen viewer**: file size (highlights the largest copy in each group), Original vs. Storage saver quality badge, megapixels, exact taken time (with seconds and timezone offset), camera make/model, exposure summary, upload source, location, and albums.
+- **Timestamp health badge**: automatically flags reliable vs. suspicious dates (`Time OK` / `Check time` / `Bad time`) by checking filename dates, `Taken = Upload` fallbacks, missing timezone offsets, bogus/future dates, and earlier duplicates in the same group.
 - **Full-screen EXIF Inspector sidebar**: toggle with the **Info (`i`)** button or press **`I`** inside the photo viewer.
 - **Refreshed UI**: DM Sans typography, lighter slate canvas, frosted sticky toolbar, cleaner rounded cards, and clearer green/red **Keep** vs. **Trash** indicators.
 

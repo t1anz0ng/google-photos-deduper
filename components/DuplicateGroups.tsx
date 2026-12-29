@@ -222,6 +222,13 @@ const DuplicateGroupRow = memo(function DuplicateGroupRow({
     return countWithSize > 1 ? max : 0
   }, [showExif, group.mediaKeys, exifByKey, mediaItems])
 
+  const groupTimestamps = useMemo(() => {
+    if (!showExif) return undefined
+    return group.mediaKeys
+      .map((k) => exifByKey[k]?.timestamp ?? mediaItems[k]?.timestamp)
+      .filter((t): t is number => typeof t === "number" && t > 0)
+  }, [showExif, group.mediaKeys, exifByKey, mediaItems])
+
   const cardWidth = showExif ? 268 : 192
   const thumbHeight = showExif ? 150 : 140
 
@@ -367,6 +374,7 @@ const DuplicateGroupRow = memo(function DuplicateGroupRow({
                         loading={isExifLoading}
                         variant="card"
                         isLargestSize={isLargestSize}
+                        groupTimestamps={groupTimestamps}
                       />
                     )}
 

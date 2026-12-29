@@ -1,12 +1,15 @@
 import { describe, it, expect } from "vitest"
 import {
+  evaluateTimestampHealth,
   formatCameraName,
   formatExposureSummary,
   formatFileSize,
   formatMegapixels,
   formatSource,
+  formatTimezoneOffset,
   normalizeItemInfoExt,
   parseCameraInfo,
+  parseDateFromFilename,
 } from "../../lib/exif"
 
 describe("exif helpers", () => {
@@ -73,5 +76,78 @@ describe("exif helpers", () => {
       camera: { make: "Apple", model: "iPhone 15 Pro" },
     })
     expect(normalizeItemInfoExt("k2", null)).toBeNull()
+  })
+
+  it("formats timezone offsets from milliseconds", () => {
+    expect(formatTimezoneOffset(undefined)).toBeNull()
+    expect(formatTimezoneOffset(0)).toBe("UTC+00:00")
+    expect(formatTimezoneOffset(8 * 3600_000)).toBe("UTC+08:00")
+    expect(formatTimezoneOffset(-5 * 3600_000)).toBe("UTC-05:00")
+    expect(formatTimezoneOffset(5.5 * 3600_000)).toBe("UTC+05:30")
+  })
+
+  it("parses dates from common camera filenames", () => {
+    const ts1 = parseDateFromFilename("IMG_20230814_184211.jpg")
+    expect(ts1).not.toBeNull()
+    expect(new Date(ts1!).getFullYear()).toBe(2023)
+    expect(new Date(ts1!).getMonth()).toBe(7)
+    expect(new Date(ts1!).getDate()).toBe(14)
+
+    const ts2 = parseDateFromFilename("2022-05-09 10.22.33.heic")
+    expect(ts2).not.toBeNull()
+    expect(new Date(ts2!).getFullYear()).toBe(2022)
+
+    const ts3 = parseDateFromFilename("IMG-20210302-WA0001.jpg")
+    expect(ts3).not.toBeNull()
+    expect(new Date(ts3!).getFullYear()).toBe(2021)
+
+    expect(parseDateFromFilename("DSC02190.JPG")).toBeNull()
+  })
+
+  it("evaluates timestamp health across signals", () => {
+    const goodTs = new Date(2023, 7, 14, 18, 42, 11).getTime()
+    const good = evaluateTimestampHealth(
+      {
+        timestamp: goodTs,
+        creationTimestamp: goodTs + 3600_000,
+        fileName: "IMG_20230814_184211.jpg",
+      },
+      {
+        mediaKey: "k1",
+        timestamp: goodTs,
+        timezoneOffset: 8 * 3600_000,
+        camera: { make: "Apple", model: "iPhone 15 Pro" },
+      },
+      [goodTs, goodTs]
+    )
+    expect(good.status).toBe("good")
+    expect(good.label).toBe("Time OK")
+    expect(good.timezone).toBe("UTC+08:00")
+    expect(good.reasons).toContain("Matches filename")
+
+    const wrongTs = new Date(2025, 1, 1, 12, 0, 0).getTime()
+    const warn = evaluateTimestampHealth(
+      {
+        timestamp: wrongTs,
+        creationTimestamp: wrongTs,
+        fileName: "IMG_20230814_184211.jpg",
+      },
+      {
+        mediaKey: "k2",
+        timestamp: wrongTs,
+      },
+      [goodTs, wrongTs]
+    )
+    expect(warn.status).toBe("warn")
+    expect(warn.reasons).toEqual(
+      expect.arrayContaining(["Taken = Upload", "Later than dup", "No timezone"])
+    )
+
+    const bad = evaluateTimestampHealth(
+      { timestamp: 0, creationTimestamp: 0, fileName: "old.jpg" },
+      null
+    )
+    expect(bad.status).toBe("bad")
+    expect(bad.label).toBe("Bad time")
   })
 })

@@ -287,6 +287,14 @@ export function PhotoViewerModal({
     toggleInfo,
   ])
 
+  const groupTimestamps = useMemo(
+    () =>
+      items
+        .map((it) => exifByKey[it.mediaKey]?.timestamp ?? it.timestamp)
+        .filter((t): t is number => typeof t === "number" && t > 0),
+    [items, exifByKey]
+  )
+
   const maxFileSize = useMemo(() => {
     let max = 0
     let count = 0
@@ -499,6 +507,7 @@ export function PhotoViewerModal({
               loading={exifLoadingKeys.has(item.mediaKey)}
               variant="viewer"
               isLargestSize={isLargestSize}
+              groupTimestamps={groupTimestamps}
             />
           </Box>
         )}
