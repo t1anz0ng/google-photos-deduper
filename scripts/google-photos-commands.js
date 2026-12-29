@@ -76,6 +76,28 @@ function postProgress(requestId, itemsProcessed, message, command, extra) {
   })
 }
 
+const TRASH_CHUNK_TIMEOUT_MS = 60_000
+
+function withTimeout(promise, ms, label) {
+  let timer
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(
+      () =>
+        reject(
+          new Error(
+            `${label} timed out after ${Math.round(ms / 1000)}s. Google's API likely stalled — please retry.`
+          )
+        ),
+      ms
+    )
+  })
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer))
+}
+
+async function runWithTimeout(fn, label) {
+  return await withTimeout(fn(), TRASH_CHUNK_TIMEOUT_MS, label)
+}
+
 function chunkArray(arr, size) {
   const chunks = []
   for (let i = 0; i < arr.length; i += size) {
@@ -223,7 +245,10 @@ async function trashItems(requestId, args) {
     let trashed = 0
     for (let i = 0; i < chunks.length; i++) {
       const chunk = chunks[i]
-      await api.moveItemsToTrash(chunk)
+      await runWithTimeout(
+        () => api.moveItemsToTrash(chunk),
+        `Moving batch ${i + 1}/${chunks.length} to trash`
+      )
       trashed += chunk.length
       console.log(
         `[GPD] trash chunk ${i + 1}/${chunks.length}: ${trashed}/${total} done`
@@ -277,7 +302,10 @@ async function restoreItems(requestId, args) {
     let restored = 0
     for (let i = 0; i < chunks.length; i++) {
       const chunk = chunks[i]
-      await api.restoreFromTrash(chunk)
+      await runWithTimeout(
+        () => api.restoreFromTrash(chunk),
+        `Restoring batch ${i + 1}/${chunks.length}`
+      )
       restored += chunk.length
       console.log(
         `[GPD] restore chunk ${i + 1}/${chunks.length}: ${restored}/${total} done`
