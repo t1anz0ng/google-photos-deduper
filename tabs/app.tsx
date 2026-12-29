@@ -93,7 +93,13 @@ export default function App() {
     (prev: ScanSettings, next: Partial<ScanSettings>) => ({ ...prev, ...next }),
     DEFAULT_SETTINGS
   )
-  const { exifByKey, loadingKeys: exifLoadingKeys, requestExif } = useExifCache()
+  const {
+    exifByKey,
+    loadingKeys: exifLoadingKeys,
+    exifError,
+    clearExifError,
+    requestExif,
+  } = useExifCache()
   const showExif = settings.showExif ?? false
   const handleToggleExif = useCallback((show: boolean) => {
     setSettings({ showExif: show })
@@ -937,6 +943,14 @@ export default function App() {
               onTrash={handleTrash}
               onRescan={handleReset}
             />
+            {showExif && exifError && (
+              <Alert
+                severity="warning"
+                onClose={clearExifError}
+                sx={{ mt: 2, borderRadius: 2 }}>
+                {exifError}
+              </Alert>
+            )}
             <DuplicateGroups
               groups={state.groups}
               mediaItems={state.mediaItems}

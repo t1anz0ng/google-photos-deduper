@@ -318,6 +318,7 @@ async function getItemsExif(requestId, args) {
   try {
     const mediaKeys = Array.isArray(args?.mediaKeys) ? args.mediaKeys : []
     const results = {}
+    let lastError = null
 
     // Fetch bulk info first (reliable size, spaceTaken, isOriginalQuality, timezoneOffset)
     const bulkByKey = {}
@@ -330,11 +331,13 @@ async function getItemsExif(requestId, args) {
           }
         }
       } catch (err) {
+        lastError = String(err)
         console.warn("[GPD] getBatchMediaInfo failed, falling back to getItemInfoExt:", err)
       }
     }
 
-    const CONCURRENCY = 4
+    // Keep concurrency gentle so Google Photos does not rate-limit requests
+    const CONCURRENCY = 2
     let index = 0
 
     async function worker() {
@@ -345,6 +348,7 @@ async function getItemsExif(requestId, args) {
         try {
           ext = (await gptkApi.getItemInfoExt(current)) || null
         } catch (err) {
+          lastError = String(err)
           console.warn(`[GPD] getItemInfoExt failed for ${current}:`, err)
         }
         if (ext || bulk) {
@@ -371,7 +375,7 @@ async function getItemsExif(requestId, args) {
     }
     await Promise.all(workers)
 
-    postResult("getItemsExif", requestId, { items: results })
+    postResult("getItemsExif", requestId, { items: results, ...(lastError ? { lastError } : {}) })
   } catch (error) {
     postError("getItemsExif", requestId, error)
   }
