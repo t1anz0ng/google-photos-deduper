@@ -471,3 +471,27 @@ describe("PhotoViewerModal — favorite badge", () => {
     expect(screen.queryByTestId("viewer-favorite-badge")).not.toBeInTheDocument()
   })
 })
+
+describe("PhotoViewerModal — EXIF inspector", () => {
+  it("toggles EXIF inspector sidebar via button and 'i' shortcut", () => {
+    wrap(
+      <PhotoViewerModal
+        {...defaultProps}
+        exifByKey={{
+          img1: {
+            mediaKey: "img1",
+            camera: { make: "Sony", model: "A7 IV" },
+            geoLocationName: "Kyoto",
+          },
+        }}
+      />
+    )
+    expect(screen.queryByTestId("viewer-exif-panel")).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: /toggle exif info/i }))
+    expect(screen.getByTestId("viewer-exif-panel")).toBeInTheDocument()
+    expect(screen.getByText("Sony A7 IV")).toBeInTheDocument()
+    expect(screen.getByText("Kyoto")).toBeInTheDocument()
+    fireEvent.keyDown(window, { key: "i" })
+    expect(screen.queryByTestId("viewer-exif-panel")).not.toBeInTheDocument()
+  })
+})

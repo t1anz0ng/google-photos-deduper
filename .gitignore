@@ -30,7 +30,8 @@ tests/perf/bench-history.json
 playwright-report/
 
 # Docs
-docs/
+docs/*
+!docs/screenshots/
 
 # Claude Code
 .claude/settings.local.json

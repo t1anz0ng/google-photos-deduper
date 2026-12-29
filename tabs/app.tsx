@@ -1,4 +1,9 @@
+import "@fontsource/dm-sans/400.css"
+import "@fontsource/dm-sans/500.css"
+import "@fontsource/dm-sans/600.css"
+import "@fontsource/dm-sans/700.css"
 import CloseIcon from "@mui/icons-material/Close"
+import PhotoLibraryOutlinedIcon from "@mui/icons-material/PhotoLibraryOutlined"
 import Alert from "@mui/material/Alert"
 import AppBar from "@mui/material/AppBar"
 import Box from "@mui/material/Box"
@@ -23,6 +28,7 @@ import { ActionBar } from "../components/ActionBar"
 import { DuplicateGroups } from "../components/DuplicateGroups"
 import { ScanConfig } from "../components/ScanConfig"
 import { ScanProgress } from "../components/ScanProgress"
+import { useExifCache } from "../components/useExifCache"
 import { appReducer } from "../lib/app-reducer"
 import type { AppAction, AppState } from "../lib/app-reducer"
 import { debug } from "../lib/debug"
@@ -87,6 +93,11 @@ export default function App() {
     (prev: ScanSettings, next: Partial<ScanSettings>) => ({ ...prev, ...next }),
     DEFAULT_SETTINGS
   )
+  const { exifByKey, loadingKeys: exifLoadingKeys, requestExif } = useExifCache()
+  const showExif = settings.showExif ?? false
+  const handleToggleExif = useCallback((show: boolean) => {
+    setSettings({ showExif: show })
+  }, [])
 
   // Selection state: which groups are selected for trash
   const [selectedGroupIds, setSelectedGroupIds] = useState<Set<string>>(
@@ -789,14 +800,47 @@ export default function App() {
       <CssBaseline />
 
       {/* Sticky header */}
-      <AppBar position="sticky">
-        <Toolbar>
-          <Typography variant="h6" fontWeight={600} sx={{ flexGrow: 1 }}>
-            Google Photos Deduper
-          </Typography>
+      <AppBar
+        position="sticky"
+        elevation={0}
+        sx={{
+          bgcolor: "rgba(255, 255, 255, 0.9)",
+          backdropFilter: "blur(12px)",
+          color: "text.primary",
+          borderBottom: "1px solid",
+          borderColor: "divider",
+        }}>
+        <Toolbar sx={{ maxWidth: 1360, width: "100%", mx: "auto", px: { xs: 2, sm: 3 } }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, flexGrow: 1 }}>
+            <Box
+              sx={{
+                width: 32,
+                height: 32,
+                borderRadius: 2,
+                bgcolor: "primary.main",
+                color: "white",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}>
+              <PhotoLibraryOutlinedIcon sx={{ fontSize: 18 }} />
+            </Box>
+            <Typography variant="h6" fontWeight={700} sx={{ fontSize: 17 }}>
+              Google Photos Deduper
+            </Typography>
+          </Box>
           {"accountEmail" in state && state.accountEmail && (
-            <Typography variant="body2" sx={{ opacity: 0.8 }}>
-              Signed in as {state.accountEmail}
+            <Typography
+              variant="caption"
+              sx={{
+                px: 1.5,
+                py: 0.5,
+                borderRadius: 999,
+                bgcolor: "#F3F4F6",
+                color: "text.secondary",
+                fontWeight: 500,
+              }}>
+              {state.accountEmail}
             </Typography>
           )}
         </Toolbar>
@@ -805,7 +849,7 @@ export default function App() {
       {/* Main content */}
       <Box
         component="main"
-        sx={{ maxWidth: 1200, mx: "auto", px: 3, minHeight: "60vh" }}>
+        sx={{ maxWidth: 1360, mx: "auto", px: { xs: 2, sm: 3 }, minHeight: "60vh" }}>
         {state.status === "connecting" && (
           <Box sx={{ display: "flex", justifyContent: "center", pt: 10 }}>
             <CircularProgress disableShrink />
@@ -886,6 +930,8 @@ export default function App() {
               totalItems={state.totalItems}
               groupCount={groups.length}
               duplicateCount={duplicateCount}
+              showExif={showExif}
+              onToggleExif={handleToggleExif}
               onSelectAll={handleSelectAll}
               onDeselectAll={handleDeselectAll}
               onTrash={handleTrash}
@@ -899,6 +945,11 @@ export default function App() {
               keptByGroupId={keptByGroupId}
               onToggleKept={handleToggleKept}
               onTrashWholeGroup={handleTrashWholeGroup}
+              showExif={showExif}
+              onToggleExif={handleToggleExif}
+              exifByKey={exifByKey}
+              exifLoadingKeys={exifLoadingKeys}
+              onRequestExif={requestExif}
               bucketsSplit={state.bucketsSplit}
             />
           </>

@@ -47,21 +47,22 @@ export function ScanConfig({
   }
 
   return (
-    <Box sx={{ maxWidth: 480, mx: "auto", p: 4 }}>
+    <Box sx={{ maxWidth: 480, mx: "auto", py: 6, px: 2 }}>
       <Paper
         elevation={0}
         sx={{
           p: 4,
           border: "1px solid",
           borderColor: "divider",
-          borderRadius: 2,
+          borderRadius: 3,
+          boxShadow: "0 4px 20px rgba(17, 24, 39, 0.05)",
         }}>
-        <Typography variant="h5" fontWeight={600} gutterBottom>
+        <Typography variant="h5" fontWeight={700} gutterBottom>
           Scan for Duplicates
         </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 4 }}>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 3.5, lineHeight: 1.6 }}>
           Scan your Google Photos library to find duplicate images using
-          AI-powered image comparison.
+          local AI-powered image comparison. Nothing leaves your browser.
         </Typography>
 
         <Button
@@ -70,7 +71,7 @@ export function ScanConfig({
           size="large"
           startIcon={<SearchRoundedIcon />}
           onClick={onStartScan}
-          sx={{ mb: 2 }}>
+          sx={{ mb: 2, py: 1.25, fontWeight: 600 }}>
           Scan Library
         </Button>
 

@@ -1,22 +1,25 @@
-import { useCallback, useState, useEffect } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { keyframes } from "@emotion/react"
 import Box from "@mui/material/Box"
 import CardMedia from "@mui/material/CardMedia"
 import Chip from "@mui/material/Chip"
-import StarIcon from "@mui/icons-material/Star"
 import CircularProgress from "@mui/material/CircularProgress"
 import Dialog from "@mui/material/Dialog"
 import DialogContent from "@mui/material/DialogContent"
 import IconButton from "@mui/material/IconButton"
 import Link from "@mui/material/Link"
+import Tooltip from "@mui/material/Tooltip"
 import Typography from "@mui/material/Typography"
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft"
 import ChevronRightIcon from "@mui/icons-material/ChevronRight"
 import CloseIcon from "@mui/icons-material/Close"
 import HelpOutlineIcon from "@mui/icons-material/HelpOutline"
+import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined"
 import OpenInNewIcon from "@mui/icons-material/OpenInNew"
+import StarIcon from "@mui/icons-material/Star"
+import { ExifPanel } from "./ExifPanel"
 import { buildThumbUrl } from "../lib/photo-url"
-import type { GpdMediaItem } from "../lib/types"
+import type { GpdItemExif, GpdMediaItem } from "../lib/types"
 
 /**
  * Sizes a thumbnail URL to the current viewport (not necessarily the source
@@ -33,9 +36,6 @@ function getViewportSizedThumbUrl(thumb: string): string {
  * Preloads full-res blob URLs for all items in the group as soon as the modal
  * opens. Returns a stable map of mediaKey → blobUrl so navigating between
  * images is instant (no per-image fetch on demand).
- *
- * Deps are the joined thumb URLs so the effect only re-runs when the group
- * actually changes, not on every render.
  */
 function useGroupBlobUrls(items: GpdMediaItem[]): Record<string, string | undefined> {
   const [blobUrls, setBlobUrls] = useState<Record<string, string>>({})
@@ -53,8 +53,6 @@ function useGroupBlobUrls(items: GpdMediaItem[]): Record<string, string | undefi
       const controller = new AbortController()
       controllers.push(controller)
 
-      // Request thumnails of same size as window
-      // Use window.devicePixelRatio to handle high-DPI displays
       const fetchUrl = getViewportSizedThumbUrl(item.thumb)
       fetch(fetchUrl, { credentials: "include", signal: controller.signal })
         .then((r) => (r.ok ? r.blob() : null))
@@ -73,7 +71,7 @@ function useGroupBlobUrls(items: GpdMediaItem[]): Record<string, string | undefi
       controllers.forEach((c) => c.abort())
       createdUrls.forEach((url) => URL.revokeObjectURL(url))
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [thumbKey])
 
   return blobUrls
@@ -125,7 +123,6 @@ function usePrefetchNextGroup(nextItems: GpdMediaItem[]) {
       const controller = new AbortController()
       controllers.push(controller)
       const fetchUrl = getViewportSizedThumbUrl(item.thumb)
-      // Fire and forget to prime the browser HTTP cache
       fetch(fetchUrl, { credentials: "include", signal: controller.signal }).catch(() => {})
     })
 
@@ -142,6 +139,11 @@ export interface PhotoViewerModalProps {
   initialIndex: number
   keptSet: Set<string>
   isGroupSelected: boolean
+  showExif?: boolean
+  onToggleExif?: (show: boolean) => void
+  exifByKey?: Record<string, GpdItemExif | null>
+  exifLoadingKeys?: Set<string>
+  onRequestExif?: (mediaKeys: string[]) => void
   onClose: () => void
   onToggleKept?: (mediaKey: string) => void
   onToggleGroup?: () => void
@@ -158,6 +160,9 @@ const slideInFromLeft = keyframes`
   to   { transform: translateX(0);     opacity: 1; }
 `
 
+const EMPTY_EXIF_MAP: Record<string, GpdItemExif | null> = {}
+const EMPTY_LOADING_SET: Set<string> = new Set()
+
 export function PhotoViewerModal({
   open,
   items,
@@ -165,6 +170,11 @@ export function PhotoViewerModal({
   initialIndex,
   keptSet,
   isGroupSelected,
+  showExif = false,
+  onToggleExif,
+  exifByKey = EMPTY_EXIF_MAP,
+  exifLoadingKeys = EMPTY_LOADING_SET,
+  onRequestExif,
   onClose,
   onToggleKept,
   onToggleGroup,
@@ -174,6 +184,27 @@ export function PhotoViewerModal({
   const [index, setIndex] = useState(initialIndex)
   const [slideDir, setSlideDir] = useState<"forward" | "backward">("forward")
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
+  const [localInfoOpen, setLocalInfoOpen] = useState(showExif)
+
+  const infoOpen = onToggleExif ? showExif : localInfoOpen
+  const toggleInfo = useCallback(() => {
+    if (onToggleExif) {
+      onToggleExif(!showExif)
+    } else {
+      setLocalInfoOpen((prev) => !prev)
+    }
+  }, [onToggleExif, showExif])
+
+  // Sync local state when showExif prop changes
+  useEffect(() => {
+    setLocalInfoOpen(showExif)
+  }, [showExif])
+
+  // Lazily fetch EXIF for the group when the inspector is open
+  useEffect(() => {
+    if (!open || !infoOpen || !onRequestExif || items.length === 0) return
+    onRequestExif(items.map((i) => i.mediaKey))
+  }, [open, infoOpen, onRequestExif, items])
 
   // Preload all images in the group up front
   const blobUrls = useGroupBlobUrls(items)
@@ -194,7 +225,7 @@ export function PhotoViewerModal({
     })
   }, [])
 
-  // Keyboard navigation (arrow keys only; MUI Dialog handles Escape → onClose)
+  // Keyboard navigation
   useEffect(() => {
     if (!open) return
     const handler = (e: KeyboardEvent) => {
@@ -234,12 +265,40 @@ export function PhotoViewerModal({
           if (item && keptSet.has(item.mediaKey)) {
             onToggleKept?.(item.mediaKey)
           }
+        } else if (e.key === "i" || e.key === "I") {
+          e.preventDefault()
+          toggleInfo()
         }
       }
     }
     window.addEventListener("keydown", handler)
     return () => window.removeEventListener("keydown", handler)
-  }, [open, index, items, keptSet, isGroupSelected, onToggleKept, onToggleGroup, onNextGroup, onPrevGroup])
+  }, [
+    open,
+    index,
+    items,
+    keptSet,
+    isGroupSelected,
+    onToggleKept,
+    onToggleGroup,
+    onNextGroup,
+    onPrevGroup,
+    navigate,
+    toggleInfo,
+  ])
+
+  const maxFileSize = useMemo(() => {
+    let max = 0
+    let count = 0
+    for (const it of items) {
+      const sz = exifByKey[it.mediaKey]?.size ?? it.size ?? 0
+      if (sz > 0) {
+        count++
+        if (sz > max) max = sz
+      }
+    }
+    return count > 1 ? max : 0
+  }, [items, exifByKey])
 
   if (items.length === 0) return null
 
@@ -248,6 +307,9 @@ export function PhotoViewerModal({
   const isKept = keptSet.has(item.mediaKey)
   const isFirst = safeIndex === 0
   const isLast = safeIndex === items.length - 1
+  const currentExif = exifByKey[item.mediaKey]
+  const currentSize = currentExif?.size ?? item.size ?? 0
+  const isLargestSize = maxFileSize > 0 && currentSize === maxFileSize
 
   const takenDate = item.timestamp
     ? new Date(item.timestamp).toLocaleDateString(undefined, {
@@ -273,7 +335,7 @@ export function PhotoViewerModal({
       aria-label="Photo viewer"
       PaperProps={{
         sx: {
-          bgcolor: "#111",
+          bgcolor: "#0D0F12",
           color: "white",
           position: "relative",
           overflow: "hidden",
@@ -281,34 +343,34 @@ export function PhotoViewerModal({
           flexDirection: "column",
         },
       }}>
-      {/* Header bar: filename left, counter center, close right */}
+      {/* Header bar */}
       <Box
         sx={{
           display: "grid",
           gridTemplateColumns: "1fr auto 1fr",
           alignItems: "center",
-          px: 1,
-          py: 0.5,
-          borderBottom: "1px solid rgba(255,255,255,0.1)",
+          px: 1.5,
+          py: 0.75,
+          borderBottom: "1px solid rgba(255,255,255,0.08)",
+          bgcolor: "#111418",
         }}>
-        <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, pl: 1, minWidth: 0 }}>
-          {/* Informational only — favorites cannot be changed from here. */}
+        <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, pl: 0.5, minWidth: 0 }}>
           {item.isFavorite === true && (
             <StarIcon
               data-testid="viewer-favorite-badge"
               titleAccess="Favorite in Google Photos"
-              sx={{ fontSize: 14, color: "#FFC107", flexShrink: 0 }}
+              sx={{ fontSize: 15, color: "#FBBF24", flexShrink: 0 }}
             />
           )}
           <Typography
             variant="caption"
             noWrap
-            sx={{ color: "rgba(255,255,255,0.45)" }}>
+            sx={{ color: "rgba(255,255,255,0.6)", fontWeight: 500 }}>
             {item.fileName || ""}
           </Typography>
         </Box>
 
-        {/* Counter — centered, prominent, slides on navigation */}
+        {/* Counter — centered */}
         {items.length > 1 && (
           <Typography
             key={safeIndex}
@@ -317,85 +379,130 @@ export function PhotoViewerModal({
             sx={{
               color: "white",
               textAlign: "center",
-              letterSpacing: "0.05em",
+              letterSpacing: "0.04em",
+              fontVariantNumeric: "tabular-nums",
               animation: `${slideDir === "forward" ? slideInFromRight : slideInFromLeft} 150ms ease-out`,
             }}>
             {safeIndex + 1} / {items.length}
           </Typography>
         )}
 
-        <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
+        <Box sx={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 0.5 }}>
+          <Tooltip title={infoOpen ? "Hide EXIF info (I)" : "Show EXIF info (I)"}>
+            <IconButton
+              onClick={toggleInfo}
+              aria-label="Toggle EXIF info"
+              aria-pressed={infoOpen}
+              size="small"
+              sx={{
+                color: infoOpen ? "#93C5FD" : "rgba(255,255,255,0.7)",
+                bgcolor: infoOpen ? "rgba(59,130,246,0.18)" : "transparent",
+                minWidth: 38,
+                minHeight: 38,
+                "&:hover": {
+                  bgcolor: infoOpen ? "rgba(59,130,246,0.28)" : "rgba(255,255,255,0.08)",
+                },
+              }}>
+              <InfoOutlinedIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
           <IconButton
             onClick={onClose}
             aria-label="Close photo viewer"
             size="small"
-            sx={{ color: "white", minWidth: 44, minHeight: 44 }}>
+            sx={{ color: "white", minWidth: 40, minHeight: 40 }}>
             <CloseIcon />
           </IconButton>
         </Box>
       </Box>
 
-      {/* Image area with prev/next buttons */}
-      <DialogContent
-        sx={{
-          p: 0,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          position: "relative",
-          bgcolor: "#111",
-          flex: 1,
-          overflow: "hidden",
-        }}>
-        {/* Previous */}
-        <IconButton
-          onClick={() => navigate(Math.max(0, safeIndex - 1))}
-          disabled={isFirst}
-          aria-label="Previous photo"
+      {/* Main area: image + optional EXIF sidebar */}
+      <Box sx={{ display: "flex", flex: 1, minHeight: 0, overflow: "hidden" }}>
+        <DialogContent
           sx={{
-            position: "absolute",
-            left: 8,
-            color: "white",
-            bgcolor: "rgba(0,0,0,0.4)",
-            minWidth: 44,
-            minHeight: 44,
-            zIndex: 1,
-            "&:hover": { bgcolor: "rgba(0,0,0,0.65)" },
-            "&.Mui-disabled": { color: "rgba(255,255,255,0.2)" },
-          }}>
-          <ChevronLeftIcon />
-        </IconButton>
-
-        <Box
-          sx={{
+            p: 0,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            width: "100%",
-            height: "100%",
+            position: "relative",
+            bgcolor: "#0D0F12",
+            flex: 1,
+            overflow: "hidden",
           }}>
-          <FullResImage item={item} blobUrl={blobUrls[item.mediaKey]} />
-        </Box>
+          {/* Previous */}
+          <IconButton
+            onClick={() => navigate(Math.max(0, safeIndex - 1))}
+            disabled={isFirst}
+            aria-label="Previous photo"
+            sx={{
+              position: "absolute",
+              left: 12,
+              color: "white",
+              bgcolor: "rgba(0,0,0,0.45)",
+              backdropFilter: "blur(6px)",
+              minWidth: 44,
+              minHeight: 44,
+              zIndex: 1,
+              "&:hover": { bgcolor: "rgba(0,0,0,0.7)" },
+              "&.Mui-disabled": { color: "rgba(255,255,255,0.2)" },
+            }}>
+            <ChevronLeftIcon />
+          </IconButton>
 
-        {/* Next */}
-        <IconButton
-          onClick={() => navigate(Math.min(items.length - 1, safeIndex + 1))}
-          disabled={isLast}
-          aria-label="Next photo"
-          sx={{
-            position: "absolute",
-            right: 8,
-            color: "white",
-            bgcolor: "rgba(0,0,0,0.4)",
-            minWidth: 44,
-            minHeight: 44,
-            zIndex: 1,
-            "&:hover": { bgcolor: "rgba(0,0,0,0.65)" },
-            "&.Mui-disabled": { color: "rgba(255,255,255,0.2)" },
-          }}>
-          <ChevronRightIcon />
-        </IconButton>
-      </DialogContent>
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              width: "100%",
+              height: "100%",
+            }}>
+            <FullResImage item={item} blobUrl={blobUrls[item.mediaKey]} />
+          </Box>
+
+          {/* Next */}
+          <IconButton
+            onClick={() => navigate(Math.min(items.length - 1, safeIndex + 1))}
+            disabled={isLast}
+            aria-label="Next photo"
+            sx={{
+              position: "absolute",
+              right: 12,
+              color: "white",
+              bgcolor: "rgba(0,0,0,0.45)",
+              backdropFilter: "blur(6px)",
+              minWidth: 44,
+              minHeight: 44,
+              zIndex: 1,
+              "&:hover": { bgcolor: "rgba(0,0,0,0.7)" },
+              "&.Mui-disabled": { color: "rgba(255,255,255,0.2)" },
+            }}>
+            <ChevronRightIcon />
+          </IconButton>
+        </DialogContent>
+
+        {/* EXIF & Metadata inspector sidebar */}
+        {infoOpen && (
+          <Box
+            sx={{
+              width: 300,
+              flexShrink: 0,
+              bgcolor: "#14171C",
+              borderLeft: "1px solid rgba(255,255,255,0.08)",
+              display: "flex",
+              flexDirection: "column",
+              overflow: "hidden",
+            }}>
+            <ExifPanel
+              item={item}
+              exif={currentExif}
+              loading={exifLoadingKeys.has(item.mediaKey)}
+              variant="viewer"
+              isLargestSize={isLargestSize}
+            />
+          </Box>
+        )}
+      </Box>
 
       {/* Footer bar */}
       <Box
@@ -405,24 +512,33 @@ export function PhotoViewerModal({
           flexWrap: "wrap",
           gap: 1.5,
           px: 2,
-          py: 1.5,
-          borderTop: "1px solid rgba(255,255,255,0.1)",
+          py: 1.25,
+          borderTop: "1px solid rgba(255,255,255,0.08)",
+          bgcolor: "#111418",
         }}>
         {/* Metadata */}
         <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap", flex: 1 }}>
           {item.resWidth && item.resHeight && (
-            <Typography variant="caption" sx={{ color: "rgba(255,255,255,0.6)", fontFamily: "monospace" }}>
+            <Typography
+              variant="caption"
+              sx={{
+                color: "rgba(255,255,255,0.7)",
+                fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+                fontVariantNumeric: "tabular-nums",
+              }}>
               {item.resWidth}×{item.resHeight}
             </Typography>
           )}
           {takenDate && (
-            <Typography variant="caption" sx={{ color: "rgba(255,255,255,0.6)" }}>
-              <span style={{ opacity: 0.6 }}>Taken </span>{takenDate}
+            <Typography variant="caption" sx={{ color: "rgba(255,255,255,0.65)" }}>
+              <span style={{ opacity: 0.6 }}>Taken </span>
+              {takenDate}
             </Typography>
           )}
           {uploadedDate && (
-            <Typography variant="caption" sx={{ color: "rgba(255,255,255,0.6)" }}>
-              <span style={{ opacity: 0.6 }}>Uploaded </span>{uploadedDate}
+            <Typography variant="caption" sx={{ color: "rgba(255,255,255,0.65)" }}>
+              <span style={{ opacity: 0.6 }}>Uploaded </span>
+              {uploadedDate}
             </Typography>
           )}
         </Box>
@@ -432,9 +548,16 @@ export function PhotoViewerModal({
           <Chip
             label="Keep"
             size="small"
-            color="primary"
+            color="success"
             variant="outlined"
-            sx={{ height: 20, fontSize: 11, borderColor: "rgba(99,179,237,0.8)", color: "rgba(99,179,237,1)" }}
+            sx={{
+              height: 22,
+              fontSize: 11,
+              fontWeight: 600,
+              borderColor: "rgba(52,211,153,0.65)",
+              color: "#6EE7B7",
+              bgcolor: "rgba(16,185,129,0.12)",
+            }}
           />
         ) : isGroupSelected ? (
           <Chip
@@ -442,7 +565,14 @@ export function PhotoViewerModal({
             size="small"
             color="error"
             variant="outlined"
-            sx={{ height: 20, fontSize: 11, borderColor: "rgba(252,129,129,0.8)", color: "rgba(252,129,129,1)" }}
+            sx={{
+              height: 22,
+              fontSize: 11,
+              fontWeight: 600,
+              borderColor: "rgba(248,113,113,0.65)",
+              color: "#FCA5A5",
+              bgcolor: "rgba(239,68,68,0.12)",
+            }}
           />
         ) : null}
 
@@ -454,7 +584,7 @@ export function PhotoViewerModal({
             rel="noopener noreferrer"
             variant="caption"
             sx={{
-              color: "rgba(255,255,255,0.7)",
+              color: "rgba(255,255,255,0.75)",
               display: "flex",
               alignItems: "center",
               gap: 0.5,
@@ -485,42 +615,56 @@ export function PhotoViewerModal({
         aria-label="Keyboard shortcuts"
         PaperProps={{
           sx: {
-            bgcolor: "#222",
+            bgcolor: "#1A1E24",
             color: "white",
+            borderRadius: 3,
           },
         }}>
-        <Box sx={{ p: 2, display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid rgba(255,255,255,0.1)" }}>
-          <Typography variant="h6" sx={{ fontSize: "1.1rem" }}>Keyboard Shortcuts</Typography>
+        <Box
+          sx={{
+            p: 2,
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            borderBottom: "1px solid rgba(255,255,255,0.08)",
+          }}>
+          <Typography variant="h6" sx={{ fontSize: "1.05rem", fontWeight: 600 }}>
+            Keyboard Shortcuts
+          </Typography>
           <IconButton onClick={() => setShortcutsOpen(false)} size="small" sx={{ color: "white" }}>
             <CloseIcon />
           </IconButton>
         </Box>
         <DialogContent sx={{ p: 0 }}>
           <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, p: 2 }}>
-            <Box sx={{ display: "flex", justifyContent: "space-between" }}>
-              <Typography variant="body2" sx={{ color: "rgba(255,255,255,0.7)" }}>Previous / Next photo</Typography>
-              <Typography variant="body2" sx={{ fontFamily: "monospace" }}>← / →</Typography>
-            </Box>
-            <Box sx={{ display: "flex", justifyContent: "space-between" }}>
-              <Typography variant="body2" sx={{ color: "rgba(255,255,255,0.7)" }}>Keep photo</Typography>
-              <Typography variant="body2" sx={{ fontFamily: "monospace" }}>↑</Typography>
-            </Box>
-            <Box sx={{ display: "flex", justifyContent: "space-between" }}>
-              <Typography variant="body2" sx={{ color: "rgba(255,255,255,0.7)" }}>Trash photo</Typography>
-              <Typography variant="body2" sx={{ fontFamily: "monospace" }}>↓</Typography>
-            </Box>
-            <Box sx={{ display: "flex", justifyContent: "space-between" }}>
-              <Typography variant="body2" sx={{ color: "rgba(255,255,255,0.7)" }}>Previous / Next group</Typography>
-              <Typography variant="body2" sx={{ fontFamily: "monospace" }}>Shift + ← / →</Typography>
-            </Box>
-            <Box sx={{ display: "flex", justifyContent: "space-between" }}>
-              <Typography variant="body2" sx={{ color: "rgba(255,255,255,0.7)" }}>Confirm group's choices & Next</Typography>
-              <Typography variant="body2" sx={{ fontFamily: "monospace" }}>Shift + ↑</Typography>
-            </Box>
-            <Box sx={{ display: "flex", justifyContent: "space-between" }}>
-              <Typography variant="body2" sx={{ color: "rgba(255,255,255,0.7)" }}>Unconfirm group</Typography>
-              <Typography variant="body2" sx={{ fontFamily: "monospace" }}>Shift + ↓</Typography>
-            </Box>
+            {[
+              ["Previous / Next photo", "← / →"],
+              ["Keep photo", "↑"],
+              ["Trash photo", "↓"],
+              ["Toggle EXIF info", "I"],
+              ["Previous / Next group", "Shift + ← / →"],
+              ["Confirm group's choices & Next", "Shift + ↑"],
+              ["Unconfirm group", "Shift + ↓"],
+            ].map(([label, keys]) => (
+              <Box key={label} sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <Typography variant="body2" sx={{ color: "rgba(255,255,255,0.72)" }}>
+                  {label}
+                </Typography>
+                <Typography
+                  variant="body2"
+                  sx={{
+                    fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+                    fontSize: 12,
+                    px: 1,
+                    py: 0.25,
+                    borderRadius: 1,
+                    bgcolor: "rgba(255,255,255,0.08)",
+                    color: "white",
+                  }}>
+                  {keys}
+                </Typography>
+              </Box>
+            ))}
           </Box>
         </DialogContent>
       </Dialog>

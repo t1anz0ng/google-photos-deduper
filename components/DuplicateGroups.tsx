@@ -10,16 +10,17 @@ import Chip from "@mui/material/Chip"
 import IconButton from "@mui/material/IconButton"
 import Paper from "@mui/material/Paper"
 import Skeleton from "@mui/material/Skeleton"
+import Tooltip from "@mui/material/Tooltip"
 import Typography from "@mui/material/Typography"
+import DeleteSweepIcon from "@mui/icons-material/DeleteSweep"
 import OpenInFullIcon from "@mui/icons-material/OpenInFull"
 import StarIcon from "@mui/icons-material/Star"
-import DeleteSweepIcon from "@mui/icons-material/DeleteSweep"
-import Tooltip from "@mui/material/Tooltip"
-import { useBlobUrl } from "./useBlobUrl"
+import { ExifPanel } from "./ExifPanel"
 import { PhotoViewerModal } from "./PhotoViewerModal"
-import { buildThumbUrl } from "../lib/photo-url"
-import type { GpdMediaItem, DuplicateGroup } from "../lib/types"
+import { useBlobUrl } from "./useBlobUrl"
 import { isWholeGroupTrashed } from "../lib/kept-overrides"
+import { buildThumbUrl } from "../lib/photo-url"
+import type { DuplicateGroup, GpdItemExif, GpdMediaItem } from "../lib/types"
 
 const PAGE_SIZE = 30
 
@@ -47,63 +48,87 @@ function groupItemKind(
 }
 
 // ── Hoisted static sx objects ──────────────────────────────────────────
-const sxPaperBase = { mb: 2, overflow: "hidden", borderRadius: 2, transition: "opacity 0.15s" }
+const sxPaperBase = {
+  mb: 2,
+  overflow: "hidden",
+  borderRadius: 3,
+  transition: "opacity 0.15s, box-shadow 0.15s",
+  boxShadow: "0 1px 2px rgba(17, 24, 39, 0.04)",
+}
 const sxGroupHeader = {
   display: "flex",
   alignItems: "center",
-  px: 1.5,
+  gap: 0.75,
+  px: 1.75,
   py: 1,
-  backgroundColor: "grey.50",
+  backgroundColor: "#F9FAFB",
   borderBottom: "1px solid",
   borderColor: "divider",
   cursor: "pointer",
   userSelect: "none",
 }
-const sxCheckbox = { p: 0.5, mr: 0.5 }
-const sxChipSimilarity = { fontSize: 11 }
-const sxThumbnailsWrapper = { display: "flex", flexWrap: "wrap", gap: 1.5, p: 1.5 }
-const sxItemWrapper = {
-  position: "relative",
-  width: 160,
-  flexShrink: 0,
-  "& .viewer-btn": { opacity: 0 },
-  "&:hover .viewer-btn": { opacity: 1 },
+const sxCheckbox = { p: 0.5 }
+const sxChipSimilarity = {
+  fontSize: 11,
+  height: 22,
+  fontVariantNumeric: "tabular-nums",
+  bgcolor: "#FFFFFF",
 }
-const sxCardBase = { width: "100%", transition: "border-color 0.15s" }
-const sxCardContent = { p: 1, "&:last-child": { pb: 1 }, display: "flex", flexDirection: "column", gap: 0.5 }
+const sxThumbnailsWrapper = { display: "flex", flexWrap: "wrap", gap: 1.75, p: 2 }
+const sxCardBase = {
+  width: "100%",
+  borderRadius: 2.5,
+  transition: "border-color 0.15s, box-shadow 0.15s, transform 0.15s",
+  "&:hover": {
+    boxShadow: "0 4px 12px rgba(17, 24, 39, 0.08)",
+  },
+}
+const sxCardContent = {
+  p: 1.25,
+  "&:last-child": { pb: 1.25 },
+  display: "flex",
+  flexDirection: "column",
+  gap: 0.4,
+}
 const sxViewerBtn = {
   position: "absolute",
-  top: 4,
-  right: 4,
-  bgcolor: "rgba(0,0,0,0.45)",
+  top: 8,
+  right: 8,
+  bgcolor: "rgba(17, 24, 39, 0.6)",
+  backdropFilter: "blur(6px)",
   color: "white",
-  transition: "opacity 0.15s",
-  minWidth: 32,
-  minHeight: 32,
-  "&:hover": { bgcolor: "rgba(0,0,0,0.65)" },
+  transition: "opacity 0.15s, background-color 0.15s",
+  minWidth: 30,
+  minHeight: 30,
+  "&:hover": { bgcolor: "rgba(17, 24, 39, 0.85)" },
 }
 const sxOpenInFullIcon = { fontSize: 14 }
-// Mirrors sxViewerBtn's translucent pill so the two overlays read as one
-// language, but sits top-left since the zoom button owns top-right.
 const sxFavoriteBadge = {
   position: "absolute",
-  top: 4,
-  left: 4,
+  top: 8,
+  left: 8,
   display: "flex",
   alignItems: "center",
   justifyContent: "center",
   width: 24,
   height: 24,
   borderRadius: "50%",
-  bgcolor: "rgba(0,0,0,0.45)",
-  color: "#FFC107",
+  bgcolor: "rgba(17, 24, 39, 0.6)",
+  backdropFilter: "blur(6px)",
+  color: "#FBBF24",
   pointerEvents: "none",
 }
-const sxFavoriteIcon = { fontSize: 15 }
-const sxStatusChip = { width: "fit-content", height: 20, fontSize: 11 }
+const sxFavoriteIcon = { fontSize: 14 }
+const sxStatusChip = {
+  width: "fit-content",
+  height: 20,
+  fontSize: 11,
+  fontWeight: 600,
+  mt: 0.25,
+}
 // ──────────────────────────────────────────────────────────────────────
 
-function ThumbnailImage({ src, alt }: { src: string; alt: string }) {
+function ThumbnailImage({ src, alt, height }: { src: string; alt: string; height: number }) {
   const ref = useRef<HTMLDivElement>(null)
   const [visible, setVisible] = useState(false)
 
@@ -132,10 +157,10 @@ function ThumbnailImage({ src, alt }: { src: string; alt: string }) {
           component="img"
           image={blobUrl}
           alt={alt}
-          sx={{ height: 120, objectFit: "cover" }}
+          sx={{ height, objectFit: "cover", bgcolor: "#F3F4F6" }}
         />
       ) : (
-        <Skeleton variant="rectangular" height={120} animation="wave" />
+        <Skeleton variant="rectangular" height={height} animation="wave" />
       )}
     </div>
   )
@@ -146,6 +171,10 @@ interface DuplicateGroupRowProps {
   mediaItems: Record<string, GpdMediaItem>
   isSelected: boolean
   keptSet: Set<string>
+  showExif: boolean
+  exifByKey: Record<string, GpdItemExif | null>
+  exifLoadingKeys: Set<string>
+  onRequestExif?: (mediaKeys: string[]) => void
   onToggleGroup: (groupId: string) => void
   onToggleKept: (group: DuplicateGroup, mediaKey: string) => void
   onTrashWholeGroup: (group: DuplicateGroup) => void
@@ -159,6 +188,10 @@ const DuplicateGroupRow = memo(function DuplicateGroupRow({
   mediaItems,
   isSelected,
   keptSet,
+  showExif,
+  exifByKey,
+  exifLoadingKeys,
+  onRequestExif,
   onToggleGroup,
   onToggleKept,
   onTrashWholeGroup,
@@ -167,14 +200,37 @@ const DuplicateGroupRow = memo(function DuplicateGroupRow({
   onMouseLeavePhoto,
 }: DuplicateGroupRowProps) {
   const allTrashed = isWholeGroupTrashed(keptSet)
+
+  // Lazily fetch EXIF for this group's items whenever the switch is turned on
+  useEffect(() => {
+    if (!showExif || !onRequestExif) return
+    onRequestExif(group.mediaKeys)
+  }, [showExif, onRequestExif, group.mediaKeys])
+
+  // Determine the largest known file size in the group so we can highlight it
+  const maxFileSize = useMemo(() => {
+    if (!showExif) return 0
+    let max = 0
+    let countWithSize = 0
+    for (const key of group.mediaKeys) {
+      const sz = exifByKey[key]?.size ?? mediaItems[key]?.size ?? 0
+      if (sz > 0) {
+        countWithSize++
+        if (sz > max) max = sz
+      }
+    }
+    return countWithSize > 1 ? max : 0
+  }, [showExif, group.mediaKeys, exifByKey, mediaItems])
+
+  const cardWidth = showExif ? 268 : 192
+  const thumbHeight = showExif ? 150 : 140
+
   return (
     <Paper
       variant="outlined"
       sx={[sxPaperBase, { opacity: isSelected ? 1 : 0.55 }]}>
       {/* Group header */}
-      <Box
-        onClick={() => onToggleGroup(group.id)}
-        sx={sxGroupHeader}>
+      <Box onClick={() => onToggleGroup(group.id)} sx={sxGroupHeader}>
         <Checkbox
           size="small"
           checked={isSelected}
@@ -182,7 +238,7 @@ const DuplicateGroupRow = memo(function DuplicateGroupRow({
           onClick={(e) => e.stopPropagation()}
           sx={sxCheckbox}
         />
-        <Typography variant="subtitle2" sx={{ flex: 1 }}>
+        <Typography variant="subtitle2" sx={{ flex: 1, fontWeight: 600 }}>
           {group.mediaKeys.length} {groupItemKind(group, mediaItems)}
         </Typography>
         <Chip
@@ -223,23 +279,43 @@ const DuplicateGroupRow = memo(function DuplicateGroupRow({
           const item = mediaItems[key]
           if (!item) return null
           const isKept = keptSet.has(key)
+          const exif = exifByKey[key]
+          const isExifLoading = exifLoadingKeys.has(key)
+          const itemSize = exif?.size ?? item.size ?? 0
+          const isLargestSize = maxFileSize > 0 && itemSize === maxFileSize
 
           return (
             <Box
               key={key}
-              sx={sxItemWrapper}
+              sx={{
+                position: "relative",
+                width: cardWidth,
+                flexShrink: 0,
+                transition: "width 0.15s ease",
+                "& .viewer-btn": { opacity: 0 },
+                "&:hover .viewer-btn": { opacity: 1 },
+              }}
               onMouseEnter={() => onMouseEnterPhoto(group, itemIndex)}
               onMouseLeave={() => onMouseLeavePhoto()}>
               <Card
                 variant="outlined"
-                sx={[sxCardBase, {
-                  borderColor: isKept ? "primary.main" : "divider",
-                  borderWidth: isKept ? 2 : 1,
-                }]}>
+                sx={[
+                  sxCardBase,
+                  {
+                    borderColor: isKept
+                      ? "success.main"
+                      : isSelected
+                        ? "rgba(220, 38, 38, 0.35)"
+                        : "divider",
+                    borderWidth: isKept ? 2 : 1,
+                    bgcolor: isKept ? "rgba(5, 150, 105, 0.02)" : "background.paper",
+                  },
+                ]}>
                 <CardActionArea onClick={() => onToggleKept(group, key)}>
                   <ThumbnailImage
-                    src={buildThumbUrl(item.thumb, { height: 200 })}
+                    src={buildThumbUrl(item.thumb, { height: 240 })}
                     alt={item.fileName || item.mediaKey}
+                    height={thumbHeight}
                   />
                   <CardContent sx={sxCardContent}>
                     {item.fileName && (
@@ -247,7 +323,8 @@ const DuplicateGroupRow = memo(function DuplicateGroupRow({
                         variant="caption"
                         display="block"
                         noWrap
-                        title={item.fileName}>
+                        title={item.fileName}
+                        sx={{ fontWeight: 500, color: "text.primary" }}>
                         {item.fileName}
                       </Typography>
                     )}
@@ -255,11 +332,14 @@ const DuplicateGroupRow = memo(function DuplicateGroupRow({
                       <Typography
                         variant="caption"
                         color="text.secondary"
-                        sx={{ fontFamily: "monospace" }}>
+                        sx={{
+                          fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+                          fontVariantNumeric: "tabular-nums",
+                        }}>
                         {item.resWidth}×{item.resHeight}
                       </Typography>
                     )}
-                    {item.timestamp ? (
+                    {!showExif && item.timestamp ? (
                       <Typography variant="caption" color="text.secondary" display="block">
                         <span style={{ opacity: 0.6 }}>Taken </span>
                         {new Date(item.timestamp).toLocaleDateString(undefined, {
@@ -269,7 +349,7 @@ const DuplicateGroupRow = memo(function DuplicateGroupRow({
                         })}
                       </Typography>
                     ) : null}
-                    {item.creationTimestamp ? (
+                    {!showExif && item.creationTimestamp ? (
                       <Typography variant="caption" color="text.secondary" display="block">
                         <span style={{ opacity: 0.6 }}>Uploaded </span>
                         {new Date(item.creationTimestamp).toLocaleDateString(undefined, {
@@ -279,13 +359,28 @@ const DuplicateGroupRow = memo(function DuplicateGroupRow({
                         })}
                       </Typography>
                     ) : null}
+
+                    {showExif && (
+                      <ExifPanel
+                        item={item}
+                        exif={exif}
+                        loading={isExifLoading}
+                        variant="card"
+                        isLargestSize={isLargestSize}
+                      />
+                    )}
+
                     {isKept ? (
                       <Chip
                         label="Keep"
                         size="small"
-                        color="primary"
+                        color="success"
                         variant="outlined"
-                        sx={sxStatusChip}
+                        sx={{
+                          ...sxStatusChip,
+                          bgcolor: "rgba(5, 150, 105, 0.08)",
+                          borderColor: "rgba(5, 150, 105, 0.4)",
+                        }}
                       />
                     ) : isSelected ? (
                       <Chip
@@ -293,7 +388,11 @@ const DuplicateGroupRow = memo(function DuplicateGroupRow({
                         size="small"
                         color="error"
                         variant="outlined"
-                        sx={sxStatusChip}
+                        sx={{
+                          ...sxStatusChip,
+                          bgcolor: "rgba(220, 38, 38, 0.06)",
+                          borderColor: "rgba(220, 38, 38, 0.35)",
+                        }}
                       />
                     ) : null}
                   </CardContent>
@@ -343,12 +442,20 @@ interface DuplicateGroupsProps {
   keptByGroupId: Map<string, Set<string>>
   onToggleKept: (group: DuplicateGroup, mediaKey: string) => void
   onTrashWholeGroup: (group: DuplicateGroup) => void
+  showExif?: boolean
+  onToggleExif?: (show: boolean) => void
+  exifByKey?: Record<string, GpdItemExif | null>
+  exifLoadingKeys?: Set<string>
+  onRequestExif?: (mediaKeys: string[]) => void
   /**
    * Timestamp buckets split during the scan to keep pairwise comparison
    * bounded. Above zero, results are incomplete and we say so.
    */
   bucketsSplit?: number
 }
+
+const EMPTY_EXIF_MAP: Record<string, GpdItemExif | null> = {}
+const EMPTY_LOADING_SET: Set<string> = new Set()
 
 export function DuplicateGroups({
   groups,
@@ -358,6 +465,11 @@ export function DuplicateGroups({
   keptByGroupId,
   onToggleKept,
   onTrashWholeGroup,
+  showExif = false,
+  onToggleExif,
+  exifByKey = EMPTY_EXIF_MAP,
+  exifLoadingKeys = EMPTY_LOADING_SET,
+  onRequestExif,
   bucketsSplit = 0,
 }: DuplicateGroupsProps) {
   // Measure time from first non-empty groups render to commit
@@ -479,13 +591,24 @@ export function DuplicateGroups({
   }
 
   return (
-    <Box sx={{ pb: 6 }}>
-      <Typography variant="h6" fontWeight={600} sx={{ px: 0, py: 2 }}>
-        {groups.length} Duplicate Group{groups.length !== 1 ? "s" : ""} Found
-      </Typography>
+    <Box sx={{ pb: 8 }}>
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "baseline",
+          justifyContent: "space-between",
+          py: 2.5,
+        }}>
+        <Typography variant="h6" fontWeight={700}>
+          {groups.length} Duplicate Group{groups.length !== 1 ? "s" : ""} Found
+        </Typography>
+        <Typography variant="caption" color="text.secondary">
+          Click a photo to toggle Keep · Hover and press Space to inspect
+        </Typography>
+      </Box>
 
       {bucketsSplit > 0 && (
-        <Alert severity="info" data-testid="split-buckets-notice" sx={{ mb: 2 }}>
+        <Alert severity="info" data-testid="split-buckets-notice" sx={{ mb: 2, borderRadius: 2 }}>
           {bucketsSplit} large time {bucketsSplit === 1 ? "group was" : "groups were"} split
           to keep the scan fast — duplicates spanning a split may be missed. Narrow the
           time window to compare fewer photos at once.
@@ -499,6 +622,10 @@ export function DuplicateGroups({
           mediaItems={mediaItems}
           isSelected={selectedGroupIds.has(group.id)}
           keptSet={keptByGroupId.get(group.id)!}
+          showExif={showExif}
+          exifByKey={exifByKey}
+          exifLoadingKeys={exifLoadingKeys}
+          onRequestExif={onRequestExif}
           onToggleGroup={onToggleGroup}
           onToggleKept={onToggleKept}
           onTrashWholeGroup={onTrashWholeGroup}
@@ -520,6 +647,11 @@ export function DuplicateGroups({
           initialIndex={viewerState.index}
           keptSet={keptByGroupId.get(viewerState.group.id)!}
           isGroupSelected={selectedGroupIds.has(viewerState.group.id)}
+          showExif={showExif}
+          onToggleExif={onToggleExif}
+          exifByKey={exifByKey}
+          exifLoadingKeys={exifLoadingKeys}
+          onRequestExif={onRequestExif}
           onClose={() => setViewerState(null)}
           onToggleKept={(mediaKey) => onToggleKept(viewerState.group, mediaKey)}
           onToggleGroup={() => onToggleGroup(viewerState.group.id)}

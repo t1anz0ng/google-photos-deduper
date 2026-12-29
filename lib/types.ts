@@ -237,6 +237,37 @@ export interface StoredState {
   settings: ScanSettings;
 }
 
+export interface ExifCameraInfo {
+  make?: string;
+  model?: string;
+  lens?: string;
+  fNumber?: number;
+  exposureTime?: string;
+  focalLength?: number;
+  iso?: number;
+}
+
+export interface GpdItemExif {
+  mediaKey: string;
+  fileName?: string;
+  descriptionFull?: string;
+  size?: number;
+  spaceTaken?: number;
+  takesUpSpace?: boolean | null;
+  isOriginalQuality?: boolean | null;
+  resWidth?: number;
+  resHeight?: number;
+  timestamp?: number;
+  timezoneOffset?: number;
+  source?: [string | null, string | null];
+  ownerName?: string;
+  albums?: string[];
+  geoLocationName?: string;
+  geoCoordinates?: [number, number];
+  camera?: ExifCameraInfo;
+  other?: string;
+}
+
 export interface ScanSettings {
   similarityThreshold: number;
   scanMode: ScanMode;
@@ -248,6 +279,8 @@ export interface ScanSettings {
    * compare.
    */
   smartWindowSec?: number;
+  /** Whether to show and lazily fetch EXIF / metadata details on cards & viewer. */
+  showExif?: boolean;
   dateRange?: {
     from?: string;
     to?: string;
@@ -258,4 +291,5 @@ export const DEFAULT_SETTINGS: ScanSettings = {
   similarityThreshold: 0.99,
   scanMode: "smart",
   smartWindowSec: 1,
+  showExif: false,
 };

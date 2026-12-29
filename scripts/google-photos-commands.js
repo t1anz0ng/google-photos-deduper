@@ -299,6 +299,54 @@ async function restoreItems(requestId, args) {
 }
 
 // ============================================================
+// Command: getItemsExif
+// Fetches extended metadata / EXIF info for a batch of mediaKeys
+// via GPTK's getItemInfoExt with bounded concurrency.
+// ============================================================
+
+async function getItemsExif(requestId, args) {
+  const gptkApi = window.gptkApi
+  if (!gptkApi) {
+    postError(
+      "getItemsExif",
+      requestId,
+      "GPTK API not available. Reload the Google Photos page."
+    )
+    return
+  }
+
+  try {
+    const mediaKeys = Array.isArray(args?.mediaKeys) ? args.mediaKeys : []
+    const results = {}
+    const CONCURRENCY = 4
+    let index = 0
+
+    async function worker() {
+      while (index < mediaKeys.length) {
+        const current = mediaKeys[index++]
+        try {
+          const info = await gptkApi.getItemInfoExt(current)
+          results[current] = info || null
+        } catch (err) {
+          console.warn(`[GPD] getItemInfoExt failed for ${current}:`, err)
+          results[current] = null
+        }
+      }
+    }
+
+    const workers = []
+    for (let i = 0; i < Math.min(CONCURRENCY, mediaKeys.length); i++) {
+      workers.push(worker())
+    }
+    await Promise.all(workers)
+
+    postResult("getItemsExif", requestId, { items: results })
+  } catch (error) {
+    postError("getItemsExif", requestId, error)
+  }
+}
+
+// ============================================================
 // Command: healthCheck
 // Verifies GPTK is loaded and WIZ_global_data is available.
 // ============================================================
@@ -332,6 +380,9 @@ window.addEventListener("message", async (event) => {
       break
     case "restoreItems":
       await restoreItems(requestId, args)
+      break
+    case "getItemsExif":
+      await getItemsExif(requestId, args)
       break
     case "healthCheck":
       healthCheck(requestId)

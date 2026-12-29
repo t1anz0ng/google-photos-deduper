@@ -137,4 +137,29 @@ describe("ActionBar", () => {
       expect(callbacks.onTrash).not.toHaveBeenCalled()
     })
   })
+
+  describe("EXIF switch", () => {
+    it("renders and toggles the EXIF Info switch when onToggleExif is provided", () => {
+      const onToggleExif = vi.fn()
+      render(
+        <ThemeProvider theme={theme}>
+          <ActionBar
+            totalItems={100}
+            groupCount={2}
+            duplicateCount={2}
+            showExif={false}
+            onToggleExif={onToggleExif}
+            onSelectAll={vi.fn()}
+            onDeselectAll={vi.fn()}
+            onTrash={vi.fn()}
+            onRescan={vi.fn()}
+          />
+        </ThemeProvider>
+      )
+      const toggle = screen.getByRole("switch", { name: /exif info/i })
+      expect(toggle).not.toBeChecked()
+      fireEvent.click(toggle)
+      expect(onToggleExif).toHaveBeenCalledWith(true)
+    })
+  })
 })

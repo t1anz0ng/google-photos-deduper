@@ -103,58 +103,68 @@ export function ScanProgress({
   const takenText = phase === "fetching" ? formatPositionDate(oldestTakenAt) : null
 
   return (
-    <Box sx={{ maxWidth: 480, mx: "auto", p: 4 }}>
-      <Typography variant="h5" fontWeight={600} gutterBottom>
-        Scanning Library
-      </Typography>
+    <Box sx={{ maxWidth: 480, mx: "auto", py: 6, px: 2 }}>
+      <Box
+        sx={{
+          p: 4,
+          bgcolor: "background.paper",
+          border: "1px solid",
+          borderColor: "divider",
+          borderRadius: 3,
+          boxShadow: "0 4px 20px rgba(17, 24, 39, 0.05)",
+        }}>
+        <Typography variant="h5" fontWeight={700} gutterBottom>
+          Scanning Library
+        </Typography>
 
-      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 2 }}>
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-          <CircularProgress size={14} thickness={5} />
-          <Typography variant="body2" color="text.secondary">
-            {PHASE_LABELS[phase]}
+        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 2 }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+            <CircularProgress size={14} thickness={5} />
+            <Typography variant="body2" color="text.secondary">
+              {PHASE_LABELS[phase]}
+            </Typography>
+          </Box>
+          <Typography variant="caption" color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums" }}>
+            Step {stepNum} of {TOTAL_STEPS}
           </Typography>
         </Box>
-        <Typography variant="caption" color="text.secondary">
-          Step {stepNum} of {TOTAL_STEPS}
-        </Typography>
-      </Box>
 
-      <LinearProgress
-        variant={isDeterminate ? "determinate" : "indeterminate"}
-        value={progress}
-        sx={{ mb: 1 }}
-      />
+        <LinearProgress
+          variant={isDeterminate ? "determinate" : "indeterminate"}
+          value={progress}
+          sx={{ mb: 1.5 }}
+        />
 
-      <Box sx={{ display: "flex", justifyContent: "space-between", mb: 2 }}>
-        <Typography variant="caption" color="text.secondary">
-          {itemsProcessed.toLocaleString()} items processed
-          {isDeterminate && ` / ${totalEstimate.toLocaleString()}`}
-        </Typography>
-        {isDeterminate && (
-          <Typography variant="caption" color="text.secondary">
-            {etaText ? `${progress}% · ${etaText}` : `${progress}%`}
+        <Box sx={{ display: "flex", justifyContent: "space-between", mb: 2 }}>
+          <Typography variant="caption" color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums" }}>
+            {itemsProcessed.toLocaleString()} items processed
+            {isDeterminate && ` / ${totalEstimate.toLocaleString()}`}
+          </Typography>
+          {isDeterminate && (
+            <Typography variant="caption" color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums" }}>
+              {etaText ? `${progress}% · ${etaText}` : `${progress}%`}
+            </Typography>
+          )}
+        </Box>
+
+        {takenText && (
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            data-testid="fetch-position"
+            sx={{ display: "block", mb: 2 }}>
+            Reached photos taken {takenText}
           </Typography>
         )}
+
+        {onCancel && (
+          <Box sx={{ mt: 3 }}>
+            <Button variant="outlined" color="inherit" size="small" onClick={onCancel}>
+              Cancel
+            </Button>
+          </Box>
+        )}
       </Box>
-
-      {takenText && (
-        <Typography
-          variant="caption"
-          color="text.secondary"
-          data-testid="fetch-position"
-          sx={{ display: "block", mb: 2 }}>
-          Reached photos taken {takenText}
-        </Typography>
-      )}
-
-      {onCancel && (
-        <Box sx={{ mt: 3 }}>
-          <Button variant="outlined" color="inherit" size="small" onClick={onCancel}>
-            Cancel
-          </Button>
-        </Box>
-      )}
     </Box>
   )
 }

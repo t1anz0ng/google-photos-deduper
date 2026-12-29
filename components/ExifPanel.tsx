@@ -1,0 +1,472 @@
+import Box from "@mui/material/Box"
+import Chip from "@mui/material/Chip"
+import Divider from "@mui/material/Divider"
+import Skeleton from "@mui/material/Skeleton"
+import Typography from "@mui/material/Typography"
+import CameraAltOutlinedIcon from "@mui/icons-material/CameraAltOutlined"
+import CollectionsOutlinedIcon from "@mui/icons-material/CollectionsOutlined"
+import DevicesOutlinedIcon from "@mui/icons-material/DevicesOutlined"
+import InsertDriveFileOutlinedIcon from "@mui/icons-material/InsertDriveFileOutlined"
+import LocationOnOutlinedIcon from "@mui/icons-material/LocationOnOutlined"
+import ScheduleOutlinedIcon from "@mui/icons-material/ScheduleOutlined"
+import StorageOutlinedIcon from "@mui/icons-material/StorageOutlined"
+import {
+  formatCameraName,
+  formatDateTime,
+  formatExposureSummary,
+  formatFileSize,
+  formatMegapixels,
+  formatSource,
+} from "../lib/exif"
+import type { GpdItemExif, GpdMediaItem } from "../lib/types"
+
+interface ExifPanelProps {
+  item: GpdMediaItem
+  exif: GpdItemExif | null | undefined
+  loading: boolean
+  variant: "card" | "viewer"
+  /** Optional: highlight when this item has the largest file size in its group. */
+  isLargestSize?: boolean
+}
+
+function MetaRow({
+  icon,
+  label,
+  value,
+  dark,
+  mono,
+  highlight,
+}: {
+  icon: React.ReactNode
+  label?: string
+  value: string
+  dark?: boolean
+  mono?: boolean
+  highlight?: boolean
+}) {
+  return (
+    <Box
+      sx={{
+        display: "flex",
+        alignItems: "flex-start",
+        gap: 0.75,
+        minWidth: 0,
+      }}>
+      <Box
+        sx={{
+          color: dark ? "rgba(255,255,255,0.45)" : "text.disabled",
+          display: "flex",
+          alignItems: "center",
+          mt: "1px",
+          flexShrink: 0,
+          "& svg": { fontSize: dark ? 15 : 13 },
+        }}>
+        {icon}
+      </Box>
+      <Box sx={{ minWidth: 0, flex: 1 }}>
+        {label && (
+          <Typography
+            variant="caption"
+            sx={{
+              display: "block",
+              fontSize: 10,
+              lineHeight: 1.2,
+              textTransform: "uppercase",
+              letterSpacing: "0.04em",
+              color: dark ? "rgba(255,255,255,0.45)" : "text.disabled",
+            }}>
+            {label}
+          </Typography>
+        )}
+        <Typography
+          variant="caption"
+          title={value}
+          sx={{
+            display: "block",
+            fontSize: dark ? 12 : 11,
+            lineHeight: 1.35,
+            fontFamily: mono ? "ui-monospace, SFMono-Regular, Menlo, monospace" : undefined,
+            fontVariantNumeric: mono ? "tabular-nums" : undefined,
+            fontWeight: highlight ? 600 : 400,
+            color: highlight
+              ? dark
+                ? "#6EE7B7"
+                : "success.main"
+              : dark
+                ? "rgba(255,255,255,0.9)"
+                : "text.secondary",
+            wordBreak: "break-word",
+          }}>
+          {value}
+        </Typography>
+      </Box>
+    </Box>
+  )
+}
+
+export function ExifPanel({
+  item,
+  exif,
+  loading,
+  variant,
+  isLargestSize,
+}: ExifPanelProps) {
+  const dark = variant === "viewer"
+
+  const fileSize = formatFileSize(exif?.size ?? item.size)
+  const spaceTaken = formatFileSize(exif?.spaceTaken)
+  const isOriginal =
+    exif?.isOriginalQuality !== undefined
+      ? exif.isOriginalQuality
+      : item.isOriginalQuality
+  const width = exif?.resWidth ?? item.resWidth
+  const height = exif?.resHeight ?? item.resHeight
+  const megapixels = formatMegapixels(width, height)
+  const cameraName = formatCameraName(exif?.camera)
+  const exposure = formatExposureSummary(exif?.camera)
+  const takenDateTime = formatDateTime(exif?.timestamp ?? item.timestamp)
+  const uploadedDateTime = formatDateTime(item.creationTimestamp)
+  const source = formatSource(exif?.source)
+  const location = exif?.geoLocationName
+  const albums = exif?.albums
+  const description = exif?.descriptionFull
+
+  const qualityLabel =
+    isOriginal === true
+      ? "Original"
+      : isOriginal === false
+        ? "Storage saver"
+        : null
+
+  if (variant === "card") {
+    return (
+      <Box
+        data-testid={`exif-panel-${item.mediaKey}`}
+        sx={{
+          mt: 0.75,
+          pt: 0.75,
+          borderTop: "1px dashed",
+          borderColor: "divider",
+          display: "flex",
+          flexDirection: "column",
+          gap: 0.5,
+        }}>
+        {loading && !exif ? (
+          <>
+            <Skeleton variant="text" width="75%" height={14} />
+            <Skeleton variant="text" width="60%" height={14} />
+            <Skeleton variant="text" width="85%" height={14} />
+          </>
+        ) : (
+          <>
+            {(fileSize || qualityLabel || megapixels) && (
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                  gap: 0.5,
+                }}>
+                {fileSize && (
+                  <Chip
+                    label={fileSize}
+                    size="small"
+                    variant="outlined"
+                    color={isLargestSize ? "success" : "default"}
+                    sx={{
+                      height: 18,
+                      fontSize: 10,
+                      fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+                      fontWeight: isLargestSize ? 600 : 500,
+                      "& .MuiChip-label": { px: 0.75 },
+                    }}
+                  />
+                )}
+                {qualityLabel && (
+                  <Chip
+                    label={qualityLabel}
+                    size="small"
+                    color={isOriginal ? "primary" : "default"}
+                    variant={isOriginal ? "filled" : "outlined"}
+                    sx={{
+                      height: 18,
+                      fontSize: 10,
+                      "& .MuiChip-label": { px: 0.75 },
+                    }}
+                  />
+                )}
+                {megapixels && (
+                  <Typography
+                    variant="caption"
+                    color="text.disabled"
+                    sx={{ fontSize: 10, fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace" }}>
+                    {megapixels}
+                  </Typography>
+                )}
+              </Box>
+            )}
+
+            {takenDateTime && (
+              <MetaRow
+                icon={<ScheduleOutlinedIcon />}
+                value={takenDateTime}
+                mono
+              />
+            )}
+
+            {cameraName && (
+              <MetaRow
+                icon={<CameraAltOutlinedIcon />}
+                value={cameraName}
+              />
+            )}
+
+            {exposure && (
+              <MetaRow
+                icon={<Box component="span" sx={{ width: 13 }} />}
+                value={exposure}
+                mono
+              />
+            )}
+
+            {source && (
+              <MetaRow
+                icon={<DevicesOutlinedIcon />}
+                value={source}
+              />
+            )}
+
+            {location && (
+              <MetaRow
+                icon={<LocationOnOutlinedIcon />}
+                value={location}
+              />
+            )}
+
+            {albums && albums.length > 0 && (
+              <MetaRow
+                icon={<CollectionsOutlinedIcon />}
+                value={albums.join(", ")}
+              />
+            )}
+
+            {!loading &&
+              !fileSize &&
+              !cameraName &&
+              !exposure &&
+              !source &&
+              !location &&
+              !albums?.length && (
+                <Typography
+                  variant="caption"
+                  color="text.disabled"
+                  sx={{ fontSize: 10.5, fontStyle: "italic" }}>
+                  No extra EXIF data
+                </Typography>
+              )}
+          </>
+        )}
+      </Box>
+    )
+  }
+
+  // Full viewer sidebar inspector
+  return (
+    <Box
+      data-testid="viewer-exif-panel"
+      sx={{
+        display: "flex",
+        flexDirection: "column",
+        gap: 2,
+        p: 2,
+        height: "100%",
+        overflowY: "auto",
+      }}>
+      <Box>
+        <Typography
+          variant="overline"
+          sx={{ color: "rgba(255,255,255,0.45)", letterSpacing: "0.08em", fontSize: 10 }}>
+          EXIF &amp; Metadata
+        </Typography>
+        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75, mt: 0.5 }}>
+          {qualityLabel && (
+            <Chip
+              label={qualityLabel}
+              size="small"
+              sx={{
+                height: 20,
+                fontSize: 11,
+                bgcolor: isOriginal ? "rgba(59,130,246,0.22)" : "rgba(255,255,255,0.08)",
+                color: isOriginal ? "#93C5FD" : "rgba(255,255,255,0.75)",
+              }}
+            />
+          )}
+          {fileSize && (
+            <Chip
+              label={fileSize}
+              size="small"
+              sx={{
+                height: 20,
+                fontSize: 11,
+                fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+                bgcolor: isLargestSize ? "rgba(16,185,129,0.2)" : "rgba(255,255,255,0.08)",
+                color: isLargestSize ? "#6EE7B7" : "rgba(255,255,255,0.8)",
+              }}
+            />
+          )}
+          {megapixels && (
+            <Chip
+              label={megapixels}
+              size="small"
+              sx={{
+                height: 20,
+                fontSize: 11,
+                fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+                bgcolor: "rgba(255,255,255,0.08)",
+                color: "rgba(255,255,255,0.8)",
+              }}
+            />
+          )}
+        </Box>
+      </Box>
+
+      {loading && !exif ? (
+        <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
+          <Skeleton variant="text" width="80%" sx={{ bgcolor: "rgba(255,255,255,0.1)" }} />
+          <Skeleton variant="text" width="60%" sx={{ bgcolor: "rgba(255,255,255,0.1)" }} />
+          <Skeleton variant="text" width="90%" sx={{ bgcolor: "rgba(255,255,255,0.1)" }} />
+          <Skeleton variant="text" width="70%" sx={{ bgcolor: "rgba(255,255,255,0.1)" }} />
+        </Box>
+      ) : (
+        <>
+          <Divider sx={{ borderColor: "rgba(255,255,255,0.08)" }} />
+
+          <Box sx={{ display: "flex", flexDirection: "column", gap: 1.25 }}>
+            <MetaRow
+              dark
+              icon={<InsertDriveFileOutlinedIcon />}
+              label="File name"
+              value={exif?.fileName || item.fileName || item.mediaKey}
+            />
+            {width && height && (
+              <MetaRow
+                dark
+                mono
+                icon={<StorageOutlinedIcon />}
+                label="Dimensions"
+                value={`${width} × ${height}${megapixels ? ` (${megapixels})` : ""}`}
+              />
+            )}
+            {fileSize && (
+              <MetaRow
+                dark
+                mono
+                highlight={isLargestSize}
+                icon={<StorageOutlinedIcon />}
+                label="File size"
+                value={spaceTaken && spaceTaken !== fileSize ? `${fileSize} (quota: ${spaceTaken})` : fileSize}
+              />
+            )}
+          </Box>
+
+          <Divider sx={{ borderColor: "rgba(255,255,255,0.08)" }} />
+
+          <Box sx={{ display: "flex", flexDirection: "column", gap: 1.25 }}>
+            {takenDateTime && (
+              <MetaRow
+                dark
+                mono
+                icon={<ScheduleOutlinedIcon />}
+                label="Taken"
+                value={takenDateTime}
+              />
+            )}
+            {uploadedDateTime && (
+              <MetaRow
+                dark
+                mono
+                icon={<ScheduleOutlinedIcon />}
+                label="Uploaded"
+                value={uploadedDateTime}
+              />
+            )}
+            {cameraName && (
+              <MetaRow
+                dark
+                icon={<CameraAltOutlinedIcon />}
+                label="Camera"
+                value={cameraName}
+              />
+            )}
+            {exposure && (
+              <MetaRow
+                dark
+                mono
+                icon={<CameraAltOutlinedIcon />}
+                label="Exposure"
+                value={exposure}
+              />
+            )}
+            {source && (
+              <MetaRow
+                dark
+                icon={<DevicesOutlinedIcon />}
+                label="Uploaded from"
+                value={source}
+              />
+            )}
+          </Box>
+
+          {(location || albums?.length || description || exif?.other) && (
+            <>
+              <Divider sx={{ borderColor: "rgba(255,255,255,0.08)" }} />
+              <Box sx={{ display: "flex", flexDirection: "column", gap: 1.25 }}>
+                {location && (
+                  <MetaRow
+                    dark
+                    icon={<LocationOnOutlinedIcon />}
+                    label="Location"
+                    value={location}
+                  />
+                )}
+                {exif?.geoCoordinates && (
+                  <MetaRow
+                    dark
+                    mono
+                    icon={<LocationOnOutlinedIcon />}
+                    label="Coordinates"
+                    value={`${exif.geoCoordinates[0].toFixed(5)}, ${exif.geoCoordinates[1].toFixed(5)}`}
+                  />
+                )}
+                {albums && albums.length > 0 && (
+                  <MetaRow
+                    dark
+                    icon={<CollectionsOutlinedIcon />}
+                    label="Albums"
+                    value={albums.join(", ")}
+                  />
+                )}
+                {description && (
+                  <MetaRow
+                    dark
+                    icon={<InsertDriveFileOutlinedIcon />}
+                    label="Description"
+                    value={description}
+                  />
+                )}
+                {exif?.other && (
+                  <MetaRow
+                    dark
+                    icon={<InsertDriveFileOutlinedIcon />}
+                    label="Other"
+                    value={exif.other}
+                  />
+                )}
+              </Box>
+            </>
+          )}
+        </>
+      )}
+    </Box>
+  )
+}

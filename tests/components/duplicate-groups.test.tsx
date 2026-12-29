@@ -460,3 +460,35 @@ describe("trash whole group", () => {
     )
   })
 })
+
+describe("DuplicateGroups — EXIF switch", () => {
+  it("hides EXIF panel when showExif is false", () => {
+    wrap(<DuplicateGroups {...defaultProps} showExif={false} />)
+    expect(screen.queryByTestId("exif-panel-img1")).not.toBeInTheDocument()
+  })
+
+  it("requests and displays EXIF info when showExif is true", () => {
+    const onRequestExif = vi.fn()
+    wrap(
+      <DuplicateGroups
+        {...defaultProps}
+        showExif={true}
+        onRequestExif={onRequestExif}
+        exifByKey={{
+          img1: {
+            mediaKey: "img1",
+            size: 4_200_000,
+            isOriginalQuality: true,
+            camera: { make: "Apple", model: "iPhone 15 Pro" },
+            geoLocationName: "Tokyo",
+          },
+        }}
+      />
+    )
+    expect(onRequestExif).toHaveBeenCalledWith(["img1", "img2", "img3"])
+    expect(screen.getByTestId("exif-panel-img1")).toBeInTheDocument()
+    expect(screen.getByText("Apple iPhone 15 Pro")).toBeInTheDocument()
+    expect(screen.getByText("Original")).toBeInTheDocument()
+    expect(screen.getByText("Tokyo")).toBeInTheDocument()
+  })
+})
