@@ -1,6 +1,6 @@
 {
   "name": "google-photos-deduper",
-  "displayName": "Google Photos Deduper",
+  "displayName": "Google Photos Deduper EXIF",
   "version": "2.3.0",
   "description": "Find and remove duplicate photos from Google Photos",
   "author": "Mack Talcott",

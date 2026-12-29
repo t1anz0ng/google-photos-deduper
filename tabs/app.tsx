@@ -826,7 +826,7 @@ export default function App() {
               <PhotoLibraryOutlinedIcon sx={{ fontSize: 18 }} />
             </Box>
             <Typography variant="h6" fontWeight={700} sx={{ fontSize: 17 }}>
-              Google Photos Deduper
+              Google Photos Deduper EXIF
             </Typography>
           </Box>
           {"accountEmail" in state && state.accountEmail && (

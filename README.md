@@ -1,4 +1,4 @@
-# Google Photos Deduper (EXIF & UI Fork)
+# Google Photos Deduper EXIF
 
 A fork of [mtalcott/google-photos-deduper](https://github.com/mtalcott/google-photos-deduper) with a **redesigned UI** and a one-click **EXIF Info switch** so you can compare duplicate photos by file size, quality, camera, exposure, source, location, and albums before trashing anything.
 
