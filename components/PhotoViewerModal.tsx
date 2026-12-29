@@ -586,7 +586,7 @@ export function PhotoViewerModal({
           />
         ) : isGroupSelected ? (
           <Chip
-            label="Trash"
+            label="Delete"
             size="small"
             color="error"
             variant="outlined"

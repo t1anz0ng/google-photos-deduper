@@ -117,10 +117,10 @@ describe("PhotoViewerModal — chip display", () => {
       />
     )
     expect(screen.getByText("Keep")).toBeInTheDocument()
-    expect(screen.queryByText("Trash")).not.toBeInTheDocument()
+    expect(screen.queryByText("Delete")).not.toBeInTheDocument()
   })
 
-  it("shows Trash chip for a non-kept item in a selected group", () => {
+  it("shows Delete chip for a non-kept item in a selected group", () => {
     wrap(
       <PhotoViewerModal
         {...defaultProps}
@@ -129,7 +129,7 @@ describe("PhotoViewerModal — chip display", () => {
         isGroupSelected={true}
       />
     )
-    expect(screen.getByText("Trash")).toBeInTheDocument()
+    expect(screen.getByText("Delete")).toBeInTheDocument()
     expect(screen.queryByText("Keep")).not.toBeInTheDocument()
   })
 
@@ -142,7 +142,7 @@ describe("PhotoViewerModal — chip display", () => {
         isGroupSelected={false}
       />
     )
-    expect(screen.queryByText("Trash")).not.toBeInTheDocument()
+    expect(screen.queryByText("Delete")).not.toBeInTheDocument()
     expect(screen.queryByText("Keep")).not.toBeInTheDocument()
   })
 })

@@ -89,21 +89,21 @@ describe("DuplicateGroups — chip rendering", () => {
     expect(keepChips).toHaveLength(1)
   })
 
-  it("shows Trash chips for non-kept items when group is selected", () => {
+  it("shows Delete chips for non-kept items when group is selected", () => {
     wrap(<DuplicateGroups {...defaultProps} />)
     // img2 and img3 are not kept and group is selected
-    const trashChips = screen.getAllByText("Trash")
-    expect(trashChips).toHaveLength(2)
+    const deleteChips = screen.getAllByText("Delete")
+    expect(deleteChips).toHaveLength(2)
   })
 
-  it("shows no Trash chips when group is deselected", () => {
+  it("shows no Delete chips when group is deselected", () => {
     wrap(
       <DuplicateGroups
         {...defaultProps}
         selectedGroupIds={new Set()} // deselected
       />
     )
-    expect(screen.queryByText("Trash")).not.toBeInTheDocument()
+    expect(screen.queryByText("Delete")).not.toBeInTheDocument()
   })
 
   it("shows multiple Keep chips when multiple items are kept", () => {
@@ -115,8 +115,8 @@ describe("DuplicateGroups — chip rendering", () => {
     )
     const keepChips = screen.getAllByText("Keep")
     expect(keepChips).toHaveLength(2)
-    const trashChips = screen.getAllByText("Trash")
-    expect(trashChips).toHaveLength(1) // only img3
+    const deleteChips = screen.getAllByText("Delete")
+    expect(deleteChips).toHaveLength(1) // only img3
   })
 })
 
@@ -429,14 +429,14 @@ describe("trash whole group", () => {
     expect(screen.queryByText("Keep")).not.toBeInTheDocument()
   })
 
-  it("marks every item for trash when the group keeps nothing", () => {
+  it("marks every item for delete when the group keeps nothing", () => {
     wrap(
       <DuplicateGroups
         {...defaultProps}
         keptByGroupId={new Map([["g1", new Set<string>()]])}
       />
     )
-    expect(screen.getAllByText("Trash")).toHaveLength(group.mediaKeys.length)
+    expect(screen.getAllByText("Delete")).toHaveLength(group.mediaKeys.length)
   })
 
   it("labels the control as active while the group is fully trashed", () => {

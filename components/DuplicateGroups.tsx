@@ -409,7 +409,7 @@ const DuplicateGroupRow = memo(function DuplicateGroupRow({
                       />
                     ) : isSelected ? (
                       <Chip
-                        label="Trash"
+                        label="Delete"
                         size="small"
                         color="error"
                         variant="outlined"
