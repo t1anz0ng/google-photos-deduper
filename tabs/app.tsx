@@ -40,7 +40,7 @@ import {
 import type { DetectionProgress } from "../lib/duplicate-detector"
 import { selectDefaultKeep } from "../lib/duplicate-detector"
 import { ScanLogger } from "../lib/scan-log"
-import theme from "../lib/theme"
+import theme, { m3Tokens } from "../lib/theme"
 import { APP_ID, DEFAULT_SETTINGS } from "../lib/types"
 import {
   countFullyTrashedGroups,
@@ -847,33 +847,32 @@ export default function App() {
     <ThemeProvider theme={theme}>
       <CssBaseline />
 
-      {/* Sticky header */}
+      {/* M3 Top App Bar */}
       <AppBar
         position="sticky"
         elevation={0}
         sx={{
-          bgcolor: "rgba(255, 255, 255, 0.9)",
-          backdropFilter: "blur(12px)",
+          bgcolor: m3Tokens.surfaceContainerLow,
           color: "text.primary",
           borderBottom: "1px solid",
           borderColor: "divider",
         }}>
-        <Toolbar sx={{ maxWidth: 1360, width: "100%", mx: "auto", px: { xs: 2, sm: 3 } }}>
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, flexGrow: 1 }}>
+        <Toolbar sx={{ maxWidth: 1360, width: "100%", mx: "auto", px: { xs: 2, sm: 3 }, minHeight: 64 }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, flexGrow: 1 }}>
             <Box
               sx={{
-                width: 32,
-                height: 32,
-                borderRadius: 2,
-                bgcolor: "primary.main",
-                color: "white",
+                width: 36,
+                height: 36,
+                borderRadius: "50%",
+                bgcolor: m3Tokens.primaryContainer,
+                color: m3Tokens.onPrimaryContainer,
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
               }}>
-              <PhotoLibraryOutlinedIcon sx={{ fontSize: 18 }} />
+              <PhotoLibraryOutlinedIcon sx={{ fontSize: 19 }} />
             </Box>
-            <Typography variant="h6" fontWeight={700} sx={{ fontSize: 17 }}>
+            <Typography variant="h6" fontWeight={600} sx={{ fontSize: 19, color: m3Tokens.onSurface }}>
               Google Photos Deduper EXIF
             </Typography>
           </Box>
@@ -882,10 +881,12 @@ export default function App() {
               variant="caption"
               sx={{
                 px: 1.5,
-                py: 0.5,
+                py: 0.6,
                 borderRadius: 999,
-                bgcolor: "#F3F4F6",
-                color: "text.secondary",
+                bgcolor: m3Tokens.surfaceContainerLowest,
+                border: "1px solid",
+                borderColor: "divider",
+                color: m3Tokens.onSurfaceVariant,
                 fontWeight: 500,
               }}>
               {state.accountEmail}

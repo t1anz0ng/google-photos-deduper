@@ -20,6 +20,7 @@ import { PhotoViewerModal } from "./PhotoViewerModal"
 import { useBlobUrl } from "./useBlobUrl"
 import { isWholeGroupTrashed } from "../lib/kept-overrides"
 import { buildThumbUrl } from "../lib/photo-url"
+import { m3Tokens } from "../lib/theme"
 import type { DuplicateGroup, GpdItemExif, GpdMediaItem } from "../lib/types"
 
 const PAGE_SIZE = 30
@@ -47,62 +48,64 @@ function groupItemKind(
   return "items"
 }
 
-// ── Hoisted static sx objects ──────────────────────────────────────────
+// ── Hoisted static sx objects (Material Design 3 tonal surfaces) ───────
 const sxPaperBase = {
-  mb: 2,
+  mb: 2.5,
   overflow: "hidden",
-  borderRadius: 3,
-  transition: "opacity 0.15s, box-shadow 0.15s",
-  boxShadow: "0 1px 2px rgba(17, 24, 39, 0.04)",
+  borderRadius: 5,
+  borderColor: m3Tokens.outlineVariant,
+  bgcolor: m3Tokens.surfaceContainerLowest,
+  transition: "opacity 150ms cubic-bezier(0.2, 0, 0, 1)",
 }
 const sxGroupHeader = {
   display: "flex",
   alignItems: "center",
-  gap: 0.75,
-  px: 1.75,
-  py: 1,
-  backgroundColor: "#F9FAFB",
+  gap: 1,
+  px: 2,
+  py: 1.25,
+  backgroundColor: m3Tokens.surfaceContainerLow,
   borderBottom: "1px solid",
-  borderColor: "divider",
+  borderColor: m3Tokens.outlineVariant,
   cursor: "pointer",
   userSelect: "none",
 }
 const sxCheckbox = { p: 0.5 }
 const sxChipSimilarity = {
-  fontSize: 11,
-  height: 22,
+  fontSize: 11.5,
+  height: 24,
   fontVariantNumeric: "tabular-nums",
-  bgcolor: "#FFFFFF",
+  bgcolor: m3Tokens.surfaceContainerLowest,
+  borderColor: m3Tokens.outlineVariant,
+  color: m3Tokens.onSurfaceVariant,
 }
-const sxThumbnailsWrapper = { display: "flex", flexWrap: "wrap", gap: 1.75, p: 2 }
+const sxThumbnailsWrapper = { display: "flex", flexWrap: "wrap", gap: 2, p: 2 }
 const sxCardBase = {
   width: "100%",
-  borderRadius: 2.5,
-  transition: "border-color 0.15s, box-shadow 0.15s, transform 0.15s",
+  borderRadius: 3.5,
+  transition: "border-color 150ms cubic-bezier(0.2, 0, 0, 1), background-color 150ms cubic-bezier(0.2, 0, 0, 1)",
   "&:hover": {
-    boxShadow: "0 4px 12px rgba(17, 24, 39, 0.08)",
+    borderColor: m3Tokens.outline,
   },
 }
 const sxCardContent = {
-  p: 1.25,
-  "&:last-child": { pb: 1.25 },
+  p: 1.5,
+  "&:last-child": { pb: 1.5 },
   display: "flex",
   flexDirection: "column",
-  gap: 0.4,
+  gap: 0.5,
 }
 const sxViewerBtn = {
   position: "absolute",
   top: 8,
   right: 8,
-  bgcolor: "rgba(17, 24, 39, 0.6)",
-  backdropFilter: "blur(6px)",
+  bgcolor: "rgba(19, 19, 20, 0.72)",
   color: "white",
-  transition: "opacity 0.15s, background-color 0.15s",
-  minWidth: 30,
-  minHeight: 30,
-  "&:hover": { bgcolor: "rgba(17, 24, 39, 0.85)" },
+  transition: "opacity 150ms cubic-bezier(0.2, 0, 0, 1), background-color 150ms cubic-bezier(0.2, 0, 0, 1)",
+  minWidth: 32,
+  minHeight: 32,
+  "&:hover": { bgcolor: "rgba(19, 19, 20, 0.9)" },
 }
-const sxOpenInFullIcon = { fontSize: 14 }
+const sxOpenInFullIcon = { fontSize: 15 }
 const sxFavoriteBadge = {
   position: "absolute",
   top: 8,
@@ -110,21 +113,20 @@ const sxFavoriteBadge = {
   display: "flex",
   alignItems: "center",
   justifyContent: "center",
-  width: 24,
-  height: 24,
+  width: 26,
+  height: 26,
   borderRadius: "50%",
-  bgcolor: "rgba(17, 24, 39, 0.6)",
-  backdropFilter: "blur(6px)",
-  color: "#FBBF24",
+  bgcolor: "rgba(19, 19, 20, 0.72)",
+  color: "#FDD663",
   pointerEvents: "none",
 }
-const sxFavoriteIcon = { fontSize: 14 }
+const sxFavoriteIcon = { fontSize: 15 }
 const sxStatusChip = {
   width: "fit-content",
-  height: 20,
-  fontSize: 11,
+  height: 22,
+  fontSize: 11.5,
   fontWeight: 600,
-  mt: 0.25,
+  mt: 0.5,
 }
 // ──────────────────────────────────────────────────────────────────────
 
@@ -325,12 +327,12 @@ const DuplicateGroupRow = memo(function DuplicateGroupRow({
                   sxCardBase,
                   {
                     borderColor: isKept
-                      ? "success.main"
+                      ? m3Tokens.success
                       : isSelected
-                        ? "rgba(220, 38, 38, 0.35)"
-                        : "divider",
+                        ? "#E4B4B0"
+                        : m3Tokens.outlineVariant,
                     borderWidth: isKept ? 2 : 1,
-                    bgcolor: isKept ? "rgba(5, 150, 105, 0.02)" : "background.paper",
+                    bgcolor: isKept ? "#F3FBF5" : m3Tokens.surfaceContainerLowest,
                   },
                 ]}>
                 <CardActionArea onClick={() => onToggleKept(group, key)}>
@@ -399,24 +401,20 @@ const DuplicateGroupRow = memo(function DuplicateGroupRow({
                       <Chip
                         label="Keep"
                         size="small"
-                        color="success"
-                        variant="outlined"
                         sx={{
                           ...sxStatusChip,
-                          bgcolor: "rgba(5, 150, 105, 0.08)",
-                          borderColor: "rgba(5, 150, 105, 0.4)",
+                          bgcolor: m3Tokens.successContainer,
+                          color: m3Tokens.onSuccessContainer,
                         }}
                       />
                     ) : isSelected ? (
                       <Chip
                         label="Delete"
                         size="small"
-                        color="error"
-                        variant="outlined"
                         sx={{
                           ...sxStatusChip,
-                          bgcolor: "rgba(220, 38, 38, 0.06)",
-                          borderColor: "rgba(220, 38, 38, 0.35)",
+                          bgcolor: m3Tokens.errorContainer,
+                          color: m3Tokens.onErrorContainer,
                         }}
                       />
                     ) : null}

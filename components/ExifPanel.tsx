@@ -22,6 +22,7 @@ import {
   formatMegapixels,
   formatSource,
 } from "../lib/exif"
+import { m3Tokens } from "../lib/theme"
 import type { GpdItemExif, GpdMediaItem } from "../lib/types"
 
 interface ExifPanelProps {
@@ -153,12 +154,21 @@ export function ExifPanel({
   const albums = exif?.albums
   const description = exif?.descriptionFull
 
-  const healthColor =
+  const healthChipSx =
     timeHealth.status === "good"
-      ? "success"
+      ? {
+          bgcolor: dark ? "rgba(109, 213, 140, 0.2)" : m3Tokens.successContainer,
+          color: dark ? "#C4EED0" : m3Tokens.onSuccessContainer,
+        }
       : timeHealth.status === "warn"
-        ? "warning"
-        : "error"
+        ? {
+            bgcolor: dark ? "rgba(253, 214, 99, 0.2)" : m3Tokens.warningContainer,
+            color: dark ? "#FEEFC3" : m3Tokens.onWarningContainer,
+          }
+        : {
+            bgcolor: dark ? "rgba(242, 184, 181, 0.2)" : m3Tokens.errorContainer,
+            color: dark ? "#F9DEDC" : m3Tokens.onErrorContainer,
+          }
 
   const healthIcon =
     timeHealth.status === "good" ? (
@@ -210,17 +220,14 @@ export function ExifPanel({
                   <Chip
                     label={fileSize}
                     size="small"
-                    variant={isLargestSize ? "filled" : "outlined"}
-                    color={isLargestSize ? "success" : "default"}
                     sx={{
-                      height: 20,
+                      height: 22,
                       fontSize: 11,
                       fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
                       fontWeight: isLargestSize ? 700 : 500,
-                      bgcolor: isLargestSize ? "rgba(5, 150, 105, 0.14)" : undefined,
-                      color: isLargestSize ? "#047857" : "text.secondary",
-                      borderColor: isLargestSize ? "rgba(5, 150, 105, 0.45)" : "divider",
-                      "& .MuiChip-label": { px: 0.85 },
+                      bgcolor: isLargestSize ? m3Tokens.successContainer : m3Tokens.surfaceContainerLow,
+                      color: isLargestSize ? m3Tokens.onSuccessContainer : m3Tokens.onSurfaceVariant,
+                      "& .MuiChip-label": { px: 1 },
                     }}
                   />
                 )}
@@ -228,14 +235,13 @@ export function ExifPanel({
                   <Chip
                     label={qualityLabel}
                     size="small"
-                    color={isOriginal ? "primary" : "default"}
-                    variant={isOriginal ? "filled" : "outlined"}
                     sx={{
-                      height: 20,
-                      fontSize: 10.5,
-                      fontWeight: isOriginal ? 600 : 400,
-                      opacity: isOriginal ? 1 : 0.8,
-                      "& .MuiChip-label": { px: 0.8 },
+                      height: 22,
+                      fontSize: 11,
+                      fontWeight: isOriginal ? 600 : 500,
+                      bgcolor: isOriginal ? m3Tokens.primaryContainer : m3Tokens.surfaceContainerLow,
+                      color: isOriginal ? m3Tokens.onPrimaryContainer : m3Tokens.onSurfaceVariant,
+                      "& .MuiChip-label": { px: 1 },
                     }}
                   />
                 )}
@@ -274,14 +280,13 @@ export function ExifPanel({
                 icon={healthIcon}
                 label={timeHealth.label}
                 size="small"
-                color={healthColor}
-                variant="outlined"
                 sx={{
-                  height: 18,
-                  fontSize: 10,
+                  height: 20,
+                  fontSize: 10.5,
                   fontWeight: 600,
-                  "& .MuiChip-label": { px: 0.6 },
-                  "& .MuiChip-icon": { ml: 0.5, mr: -0.25 },
+                  ...healthChipSx,
+                  "& .MuiChip-label": { px: 0.75 },
+                  "& .MuiChip-icon": { color: "inherit", ml: 0.65, mr: -0.25 },
                 }}
               />
               {timeHealth.reasons.length > 0 && (
@@ -475,22 +480,11 @@ export function ExifPanel({
                 label={timeHealth.label}
                 size="small"
                 sx={{
-                  height: 20,
-                  fontSize: 10.5,
+                  height: 22,
+                  fontSize: 11,
                   fontWeight: 600,
-                  bgcolor:
-                    timeHealth.status === "good"
-                      ? "rgba(16,185,129,0.18)"
-                      : timeHealth.status === "warn"
-                        ? "rgba(245,158,11,0.18)"
-                        : "rgba(239,68,68,0.18)",
-                  color:
-                    timeHealth.status === "good"
-                      ? "#6EE7B7"
-                      : timeHealth.status === "warn"
-                        ? "#FCD34D"
-                        : "#FCA5A5",
-                  "& .MuiChip-icon": { color: "inherit", ml: 0.6, mr: -0.25 },
+                  ...healthChipSx,
+                  "& .MuiChip-icon": { color: "inherit", ml: 0.7, mr: -0.25 },
                 }}
               />
               {timeHealth.reasons.length > 0 && (

@@ -19,6 +19,7 @@ import OpenInNewIcon from "@mui/icons-material/OpenInNew"
 import StarIcon from "@mui/icons-material/Star"
 import { ExifPanel } from "./ExifPanel"
 import { buildThumbUrl } from "../lib/photo-url"
+import { m3Tokens } from "../lib/theme"
 import type { GpdItemExif, GpdMediaItem } from "../lib/types"
 
 /**
@@ -358,7 +359,7 @@ export function PhotoViewerModal({
       aria-label="Photo viewer"
       PaperProps={{
         sx: {
-          bgcolor: "#0D0F12",
+          bgcolor: m3Tokens.darkSurface,
           color: "white",
           position: "relative",
           overflow: "hidden",
@@ -372,10 +373,10 @@ export function PhotoViewerModal({
           display: "grid",
           gridTemplateColumns: "1fr auto 1fr",
           alignItems: "center",
-          px: 1.5,
-          py: 0.75,
-          borderBottom: "1px solid rgba(255,255,255,0.08)",
-          bgcolor: "#111418",
+          px: 2,
+          py: 1,
+          borderBottom: `1px solid ${m3Tokens.darkOutlineVariant}`,
+          bgcolor: m3Tokens.darkSurfaceContainer,
         }}>
         <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, pl: 0.5, minWidth: 0 }}>
           {item.isFavorite === true && (
@@ -508,10 +509,10 @@ export function PhotoViewerModal({
         {infoOpen && (
           <Box
             sx={{
-              width: 300,
+              width: 312,
               flexShrink: 0,
-              bgcolor: "#14171C",
-              borderLeft: "1px solid rgba(255,255,255,0.08)",
+              bgcolor: m3Tokens.darkSurfaceContainer,
+              borderLeft: `1px solid ${m3Tokens.darkOutlineVariant}`,
               display: "flex",
               flexDirection: "column",
               overflow: "hidden",
@@ -538,8 +539,8 @@ export function PhotoViewerModal({
           gap: 1.5,
           px: 2,
           py: 1.25,
-          borderTop: "1px solid rgba(255,255,255,0.08)",
-          bgcolor: "#111418",
+          borderTop: `1px solid ${m3Tokens.darkOutlineVariant}`,
+          bgcolor: m3Tokens.darkSurfaceContainer,
         }}>
         {/* Metadata */}
         <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap", flex: 1 }}>
@@ -568,35 +569,29 @@ export function PhotoViewerModal({
           )}
         </Box>
 
-        {/* Keep/Trash chip */}
+        {/* Keep/Delete chip */}
         {isKept ? (
           <Chip
             label="Keep"
             size="small"
-            color="success"
-            variant="outlined"
             sx={{
-              height: 22,
-              fontSize: 11,
+              height: 24,
+              fontSize: 11.5,
               fontWeight: 600,
-              borderColor: "rgba(52,211,153,0.65)",
-              color: "#6EE7B7",
-              bgcolor: "rgba(16,185,129,0.12)",
+              color: m3Tokens.successContainer,
+              bgcolor: "rgba(109, 213, 140, 0.2)",
             }}
           />
         ) : isGroupSelected ? (
           <Chip
             label="Delete"
             size="small"
-            color="error"
-            variant="outlined"
             sx={{
-              height: 22,
-              fontSize: 11,
+              height: 24,
+              fontSize: 11.5,
               fontWeight: 600,
-              borderColor: "rgba(248,113,113,0.65)",
-              color: "#FCA5A5",
-              bgcolor: "rgba(239,68,68,0.12)",
+              color: m3Tokens.errorContainer,
+              bgcolor: "rgba(242, 184, 181, 0.2)",
             }}
           />
         ) : null}

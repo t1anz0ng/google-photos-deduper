@@ -15,6 +15,7 @@ import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded"
 import PhotoOutlinedIcon from "@mui/icons-material/PhotoOutlined"
 import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded"
 import VideocamOutlinedIcon from "@mui/icons-material/VideocamOutlined"
+import { m3Tokens } from "../lib/theme"
 
 export type MediaFilter = "all" | "photo" | "video"
 
@@ -58,13 +59,12 @@ export function ActionBar({
         zIndex: 9,
         px: 2.5,
         py: 1.25,
-        mt: 2,
-        borderRadius: 2.5,
+        mt: 2.5,
+        borderRadius: 7,
         border: "1px solid",
         borderColor: "divider",
-        bgcolor: "rgba(255, 255, 255, 0.88)",
-        backdropFilter: "blur(12px)",
-        boxShadow: "0 1px 3px rgba(17, 24, 39, 0.04)",
+        bgcolor: m3Tokens.surfaceContainerLow,
+        boxShadow: "0 1px 2px rgba(0, 0, 0, 0.04)",
         display: "flex",
         justifyContent: "space-between",
         alignItems: "center",
@@ -74,18 +74,17 @@ export function ActionBar({
       <Stack
         direction="row"
         alignItems="center"
-        divider={<Divider orientation="vertical" flexItem sx={{ my: 0.5 }} />}
-        spacing={1.5}>
+        divider={<Divider orientation="vertical" flexItem sx={{ my: 0.75 }} />}
+        spacing={1.5}
+        sx={{ pl: 0.5 }}>
         <Typography
           variant="body2"
-          color="text.secondary"
-          sx={{ fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>
+          sx={{ fontWeight: 500, color: m3Tokens.onSurfaceVariant, fontVariantNumeric: "tabular-nums" }}>
           {totalItems.toLocaleString()} items scanned
         </Typography>
         <Typography
           variant="body2"
-          color="text.secondary"
-          sx={{ fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>
+          sx={{ fontWeight: 500, color: m3Tokens.onSurfaceVariant, fontVariantNumeric: "tabular-nums" }}>
           {groupCount} duplicate group{groupCount !== 1 ? "s" : ""}
         </Typography>
       </Stack>
@@ -103,20 +102,34 @@ export function ActionBar({
                   if (value !== null) onMediaFilterChange(value)
                 }}
                 sx={{
+                  bgcolor: m3Tokens.surfaceContainerLowest,
+                  borderRadius: 999,
                   "& .MuiToggleButton-root": {
-                    py: 0.4,
-                    px: 1.1,
-                    fontSize: 12,
+                    py: 0.5,
+                    px: 1.5,
+                    fontSize: 13,
                     fontWeight: 500,
                     textTransform: "none",
-                    borderColor: "divider",
-                    color: "text.secondary",
-                    gap: 0.4,
+                    borderColor: m3Tokens.outlineVariant,
+                    color: m3Tokens.onSurfaceVariant,
+                    gap: 0.5,
+                    fontVariantNumeric: "tabular-nums",
+                    "&:first-of-type": {
+                      borderTopLeftRadius: 999,
+                      borderBottomLeftRadius: 999,
+                    },
+                    "&:last-of-type": {
+                      borderTopRightRadius: 999,
+                      borderBottomRightRadius: 999,
+                    },
                     "&.Mui-selected": {
-                      bgcolor: "rgba(37, 99, 235, 0.1)",
-                      color: "primary.main",
-                      borderColor: "primary.light",
+                      bgcolor: m3Tokens.primaryContainer,
+                      color: m3Tokens.onPrimaryContainer,
+                      borderColor: m3Tokens.primaryContainer,
                       fontWeight: 600,
+                      "&:hover": {
+                        bgcolor: "#C2D7FA",
+                      },
                     },
                   },
                 }}>
@@ -124,15 +137,15 @@ export function ActionBar({
                   All ({groupCount})
                 </ToggleButton>
                 <ToggleButton value="photo" aria-label="Photos only">
-                  <PhotoOutlinedIcon sx={{ fontSize: 14 }} />
+                  <PhotoOutlinedIcon sx={{ fontSize: 16 }} />
                   Photos{photoGroupCount !== undefined ? ` (${photoGroupCount})` : ""}
                 </ToggleButton>
                 <ToggleButton value="video" aria-label="Videos only">
-                  <VideocamOutlinedIcon sx={{ fontSize: 14 }} />
+                  <VideocamOutlinedIcon sx={{ fontSize: 16 }} />
                   Videos{videoGroupCount !== undefined ? ` (${videoGroupCount})` : ""}
                 </ToggleButton>
               </ToggleButtonGroup>
-              <Divider orientation="vertical" flexItem sx={{ my: 0.5 }} />
+              <Divider orientation="vertical" flexItem sx={{ my: 0.75 }} />
             </>
           )}
           {onToggleExif && (
@@ -140,12 +153,12 @@ export function ActionBar({
               <Box
                 sx={{
                   px: 1.25,
-                  py: 0.25,
-                  borderRadius: 2,
+                  py: 0.3,
+                  borderRadius: 999,
                   border: "1px solid",
-                  borderColor: showExif ? "primary.light" : "divider",
-                  bgcolor: showExif ? "rgba(37, 99, 235, 0.06)" : "transparent",
-                  transition: "all 0.15s ease",
+                  borderColor: showExif ? m3Tokens.primaryContainer : m3Tokens.outlineVariant,
+                  bgcolor: showExif ? m3Tokens.primaryContainer : m3Tokens.surfaceContainerLowest,
+                  transition: "background-color 150ms cubic-bezier(0.2, 0, 0, 1), border-color 150ms cubic-bezier(0.2, 0, 0, 1)",
                 }}>
                 <FormControlLabel
                   sx={{ m: 0, gap: 0.5 }}
@@ -161,8 +174,8 @@ export function ActionBar({
                     <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
                       <CameraAltOutlinedIcon
                         sx={{
-                          fontSize: 15,
-                          color: showExif ? "primary.main" : "text.secondary",
+                          fontSize: 16,
+                          color: showExif ? m3Tokens.onPrimaryContainer : m3Tokens.onSurfaceVariant,
                         }}
                       />
                       <Typography
@@ -170,7 +183,7 @@ export function ActionBar({
                         sx={{
                           fontSize: 13,
                           fontWeight: 500,
-                          color: showExif ? "primary.main" : "text.secondary",
+                          color: showExif ? m3Tokens.onPrimaryContainer : m3Tokens.onSurfaceVariant,
                           userSelect: "none",
                         }}>
                         EXIF Info
@@ -179,7 +192,7 @@ export function ActionBar({
                   }
                 />
               </Box>
-              <Divider orientation="vertical" flexItem sx={{ my: 0.5 }} />
+              <Divider orientation="vertical" flexItem sx={{ my: 0.75 }} />
             </>
           )}
           <Button
@@ -187,16 +200,15 @@ export function ActionBar({
             color="inherit"
             startIcon={<RefreshRoundedIcon />}
             onClick={onRescan}
-            sx={{ color: "text.secondary" }}>
+            sx={{ color: m3Tokens.onSurfaceVariant, px: 1.25 }}>
             Re-scan
           </Button>
-          <Divider orientation="vertical" flexItem sx={{ my: 0.5 }} />
           <Button
             size="small"
             color="inherit"
             startIcon={<CheckBoxOutlinedIcon />}
             onClick={onSelectAll}
-            sx={{ color: "text.secondary" }}>
+            sx={{ color: m3Tokens.onSurfaceVariant, px: 1.25 }}>
             Select All
           </Button>
           <Button
@@ -204,10 +216,9 @@ export function ActionBar({
             color="inherit"
             startIcon={<CheckBoxOutlineBlankIcon />}
             onClick={onDeselectAll}
-            sx={{ color: "text.secondary" }}>
+            sx={{ color: m3Tokens.onSurfaceVariant, px: 1.25 }}>
             Deselect All
           </Button>
-          <Divider orientation="vertical" flexItem sx={{ my: 0.5 }} />
           <Button
             variant="contained"
             color="error"
@@ -215,7 +226,7 @@ export function ActionBar({
             startIcon={<DeleteOutlineRoundedIcon />}
             disabled={duplicateCount === 0}
             onClick={onTrash}
-            sx={{ px: 1.75, py: 0.75, fontWeight: 600 }}>
+            sx={{ px: 2, py: 0.75, fontWeight: 600 }}>
             Move {duplicateCount} Duplicate{duplicateCount !== 1 ? "s" : ""} to Trash
           </Button>
         </Stack>

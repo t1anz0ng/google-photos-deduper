@@ -10,7 +10,8 @@ For the original project background, motivation, and development docs, see the u
 - **Rich metadata on cards & full-screen viewer**: file size (highlights the largest copy in each group), Original vs. Storage saver quality badge, megapixels, exact taken time (with seconds and timezone offset), camera make/model, exposure summary, upload source, location, and albums.
 - **Timestamp health badge**: automatically flags reliable vs. suspicious dates (`Time OK` / `Check time` / `Bad time`) by checking filename dates, `Taken = Upload` fallbacks, missing timezone offsets, bogus/future dates, and earlier duplicates in the same group.
 - **Full-screen EXIF Inspector sidebar**: toggle with the **Info (`i`)** button or press **`I`** inside the photo viewer.
-- **Refreshed UI**: DM Sans typography, lighter slate canvas, frosted sticky toolbar, cleaner rounded cards, and clearer green/red **Keep** vs. **Trash** indicators.
+- **Quick media filter**: segmented **All / Photos / Videos** filter with live group counts — Select All, Deselect All, and Trash only act on the visible filter.
+- **Refreshed Material Design 3 UI**: Google Photos-aligned tonal surfaces, full-pill controls, DM Sans typography, themed focus/selection/scrollbars, and clear tonal **Keep** vs. **Delete** chips.
 
 ## Screenshots
 

@@ -110,8 +110,7 @@ export function ScanProgress({
           bgcolor: "background.paper",
           border: "1px solid",
           borderColor: "divider",
-          borderRadius: 3,
-          boxShadow: "0 4px 20px rgba(17, 24, 39, 0.05)",
+          borderRadius: 6,
         }}>
         <Typography variant="h5" fontWeight={700} gutterBottom>
           Scanning Library
