@@ -162,4 +162,30 @@ describe("ActionBar", () => {
       expect(onToggleExif).toHaveBeenCalledWith(true)
     })
   })
+
+  describe("media type filter", () => {
+    it("renders All / Photos / Videos filter buttons and fires callback", () => {
+      const onMediaFilterChange = vi.fn()
+      render(
+        <ThemeProvider theme={theme}>
+          <ActionBar
+            totalItems={100}
+            groupCount={5}
+            duplicateCount={5}
+            mediaFilter="all"
+            photoGroupCount={3}
+            videoGroupCount={2}
+            onMediaFilterChange={onMediaFilterChange}
+            onSelectAll={vi.fn()}
+            onDeselectAll={vi.fn()}
+            onTrash={vi.fn()}
+            onRescan={vi.fn()}
+          />
+        </ThemeProvider>
+      )
+      expect(screen.getByRole("button", { name: /all media/i })).toBeInTheDocument()
+      fireEvent.click(screen.getByRole("button", { name: /videos only/i }))
+      expect(onMediaFilterChange).toHaveBeenCalledWith("video")
+    })
+  })
 })

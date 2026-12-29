@@ -5,17 +5,27 @@ import FormControlLabel from "@mui/material/FormControlLabel"
 import Paper from "@mui/material/Paper"
 import Stack from "@mui/material/Stack"
 import Switch from "@mui/material/Switch"
+import ToggleButton from "@mui/material/ToggleButton"
+import ToggleButtonGroup from "@mui/material/ToggleButtonGroup"
 import Typography from "@mui/material/Typography"
 import CameraAltOutlinedIcon from "@mui/icons-material/CameraAltOutlined"
 import CheckBoxOutlinedIcon from "@mui/icons-material/CheckBoxOutlined"
 import CheckBoxOutlineBlankIcon from "@mui/icons-material/CheckBoxOutlineBlank"
 import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded"
+import PhotoOutlinedIcon from "@mui/icons-material/PhotoOutlined"
 import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded"
+import VideocamOutlinedIcon from "@mui/icons-material/VideocamOutlined"
+
+export type MediaFilter = "all" | "photo" | "video"
 
 interface ActionBarProps {
   totalItems: number
   groupCount: number
   duplicateCount: number
+  mediaFilter?: MediaFilter
+  photoGroupCount?: number
+  videoGroupCount?: number
+  onMediaFilterChange?: (filter: MediaFilter) => void
   showExif?: boolean
   onToggleExif?: (show: boolean) => void
   onSelectAll: () => void
@@ -28,6 +38,10 @@ export function ActionBar({
   totalItems,
   groupCount,
   duplicateCount,
+  mediaFilter = "all",
+  photoGroupCount,
+  videoGroupCount,
+  onMediaFilterChange,
   showExif = false,
   onToggleExif,
   onSelectAll,
@@ -78,6 +92,49 @@ export function ActionBar({
 
       {groupCount > 0 && (
         <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+          {onMediaFilterChange && (
+            <>
+              <ToggleButtonGroup
+                value={mediaFilter}
+                exclusive
+                size="small"
+                aria-label="Filter by media type"
+                onChange={(_, value: MediaFilter | null) => {
+                  if (value !== null) onMediaFilterChange(value)
+                }}
+                sx={{
+                  "& .MuiToggleButton-root": {
+                    py: 0.4,
+                    px: 1.1,
+                    fontSize: 12,
+                    fontWeight: 500,
+                    textTransform: "none",
+                    borderColor: "divider",
+                    color: "text.secondary",
+                    gap: 0.4,
+                    "&.Mui-selected": {
+                      bgcolor: "rgba(37, 99, 235, 0.1)",
+                      color: "primary.main",
+                      borderColor: "primary.light",
+                      fontWeight: 600,
+                    },
+                  },
+                }}>
+                <ToggleButton value="all" aria-label="All media">
+                  All ({groupCount})
+                </ToggleButton>
+                <ToggleButton value="photo" aria-label="Photos only">
+                  <PhotoOutlinedIcon sx={{ fontSize: 14 }} />
+                  Photos{photoGroupCount !== undefined ? ` (${photoGroupCount})` : ""}
+                </ToggleButton>
+                <ToggleButton value="video" aria-label="Videos only">
+                  <VideocamOutlinedIcon sx={{ fontSize: 14 }} />
+                  Videos{videoGroupCount !== undefined ? ` (${videoGroupCount})` : ""}
+                </ToggleButton>
+              </ToggleButtonGroup>
+              <Divider orientation="vertical" flexItem sx={{ my: 0.5 }} />
+            </>
+          )}
           {onToggleExif && (
             <>
               <Box

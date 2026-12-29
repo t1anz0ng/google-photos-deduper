@@ -25,6 +25,7 @@ import confetti from "canvas-confetti"
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react"
 
 import { ActionBar } from "../components/ActionBar"
+import type { MediaFilter } from "../components/ActionBar"
 import { DuplicateGroups } from "../components/DuplicateGroups"
 import { ScanConfig } from "../components/ScanConfig"
 import { ScanProgress } from "../components/ScanProgress"
@@ -101,6 +102,7 @@ export default function App() {
     requestExif,
   } = useExifCache()
   const showExif = settings.showExif ?? false
+  const [mediaFilter, setMediaFilter] = useState<MediaFilter>("all")
   const handleToggleExif = useCallback((show: boolean) => {
     setSettings({ showExif: show })
   }, [])
@@ -234,13 +236,56 @@ export default function App() {
     })
   }, [])
 
+  // Persist scan results when they change (after scan or trash)
+  const mediaItems = state.status === "results" ? state.mediaItems : null
+
+  const { photoGroupCount, videoGroupCount, visibleGroups } = useMemo(() => {
+    if (!mediaItems) {
+      return { photoGroupCount: 0, videoGroupCount: 0, visibleGroups: groups }
+    }
+    let photoCount = 0
+    let videoCount = 0
+    const filtered: DuplicateGroup[] = []
+    for (const g of groups) {
+      let videos = 0
+      let total = 0
+      for (const k of g.mediaKeys) {
+        const it = mediaItems[k]
+        if (!it) continue
+        total++
+        if (it.duration) videos++
+      }
+      const isVideoGroup = total > 0 && videos === total
+      const isPhotoGroup = total > 0 && videos === 0
+      if (isVideoGroup) videoCount++
+      else if (isPhotoGroup) photoCount++
+
+      if (
+        mediaFilter === "all" ||
+        (mediaFilter === "video" && isVideoGroup) ||
+        (mediaFilter === "photo" && isPhotoGroup)
+      ) {
+        filtered.push(g)
+      }
+    }
+    return { photoGroupCount: photoCount, videoGroupCount: videoCount, visibleGroups: filtered }
+  }, [groups, mediaItems, mediaFilter])
+
   const handleSelectAll = useCallback(() => {
-    setSelectedGroupIds(new Set(groups.map((g) => g.id)))
-  }, [groups])
+    setSelectedGroupIds((prev) => {
+      const next = new Set(prev)
+      for (const g of visibleGroups) next.add(g.id)
+      return next
+    })
+  }, [visibleGroups])
 
   const handleDeselectAll = useCallback(() => {
-    setSelectedGroupIds(new Set())
-  }, [])
+    setSelectedGroupIds((prev) => {
+      const next = new Set(prev)
+      for (const g of visibleGroups) next.delete(g.id)
+      return next
+    })
+  }, [visibleGroups])
 
   // Listen for messages from service worker
   useEffect(() => {
@@ -541,9 +586,6 @@ export default function App() {
     )
   }, [])
 
-  // Persist scan results when they change (after scan or trash)
-  const mediaItems = state.status === "results" ? state.mediaItems : null
-
   // Stable default kept sets (one per group, only changes when groups or mediaItems change).
   // Uses smart keep selection: original quality > higher resolution > oldest upload date.
   const defaultKeptSets = useMemo(() => {
@@ -686,7 +728,7 @@ export default function App() {
 
     const dedupKeys: string[] = []
     const mediaKeysToTrash: string[] = []
-    for (const group of state.groups) {
+    for (const group of visibleGroups) {
       if (!selectedGroupIds.has(group.id)) continue
       const keptSet = getKept(group)
       for (const key of group.mediaKeys) {
@@ -701,12 +743,12 @@ export default function App() {
 
     if (dedupKeys.length === 0) return
     const fullyTrashedGroups = countFullyTrashedGroups(
-      state.groups,
+      visibleGroups,
       selectedGroupIds,
       getKept
     )
     setTrashConfirm({ dedupKeys, mediaKeysToTrash, fullyTrashedGroups })
-  }, [state, selectedGroupIds, getKept])
+  }, [state, visibleGroups, selectedGroupIds, getKept])
 
   const handleTrashConfirmed = useCallback(() => {
     if (!trashConfirm || state.status !== "results") return
@@ -791,10 +833,10 @@ export default function App() {
     })
   }, [undoData])
 
-  // Compute duplicate count for ActionBar
+  // Compute duplicate count for ActionBar (scoped to currently visible filter)
   const duplicateCount =
     state.status === "results"
-      ? groups.reduce((sum, group) => {
+      ? visibleGroups.reduce((sum, group) => {
           if (!selectedGroupIds.has(group.id)) return sum
           const keptSet = keptByGroupId.get(group.id)!
           return sum + group.mediaKeys.filter((k) => !keptSet.has(k)).length
@@ -936,6 +978,10 @@ export default function App() {
               totalItems={state.totalItems}
               groupCount={groups.length}
               duplicateCount={duplicateCount}
+              mediaFilter={mediaFilter}
+              photoGroupCount={photoGroupCount}
+              videoGroupCount={videoGroupCount}
+              onMediaFilterChange={setMediaFilter}
               showExif={showExif}
               onToggleExif={handleToggleExif}
               onSelectAll={handleSelectAll}
@@ -952,7 +998,7 @@ export default function App() {
               </Alert>
             )}
             <DuplicateGroups
-              groups={state.groups}
+              groups={visibleGroups}
               mediaItems={state.mediaItems}
               selectedGroupIds={selectedGroupIds}
               onToggleGroup={handleToggleGroup}
