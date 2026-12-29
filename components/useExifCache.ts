@@ -48,12 +48,18 @@ export function useExifCache(): ExifCacheState {
 
       for (const key of requestedKeys) {
         inFlightRef.current.delete(key)
+        if (!result.success) {
+          // Do not permanently cache transport/tab failures so toggling EXIF retries cleanly.
+          continue
+        }
         const normalized = payload ? normalizeItemInfoExt(key, payload[key]) : null
         cacheRef.current[key] = normalized
         nextEntries[key] = normalized
       }
 
-      setExifByKey((prev) => ({ ...prev, ...nextEntries }))
+      if (Object.keys(nextEntries).length > 0) {
+        setExifByKey((prev) => ({ ...prev, ...nextEntries }))
+      }
       setLoadingKeys((prev) => {
         const next = new Set(prev)
         for (const key of requestedKeys) next.delete(key)

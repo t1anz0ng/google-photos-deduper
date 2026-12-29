@@ -318,17 +318,48 @@ async function getItemsExif(requestId, args) {
   try {
     const mediaKeys = Array.isArray(args?.mediaKeys) ? args.mediaKeys : []
     const results = {}
+
+    // Fetch bulk info first (reliable size, spaceTaken, isOriginalQuality, timezoneOffset)
+    const bulkByKey = {}
+    if (typeof gptkApi.getBatchMediaInfo === "function" && mediaKeys.length > 0) {
+      try {
+        const bulk = await gptkApi.getBatchMediaInfo(mediaKeys)
+        if (Array.isArray(bulk)) {
+          for (const entry of bulk) {
+            if (entry && entry.mediaKey) bulkByKey[entry.mediaKey] = entry
+          }
+        }
+      } catch (err) {
+        console.warn("[GPD] getBatchMediaInfo failed, falling back to getItemInfoExt:", err)
+      }
+    }
+
     const CONCURRENCY = 4
     let index = 0
 
     async function worker() {
       while (index < mediaKeys.length) {
         const current = mediaKeys[index++]
+        const bulk = bulkByKey[current] || null
+        let ext = null
         try {
-          const info = await gptkApi.getItemInfoExt(current)
-          results[current] = info || null
+          ext = (await gptkApi.getItemInfoExt(current)) || null
         } catch (err) {
           console.warn(`[GPD] getItemInfoExt failed for ${current}:`, err)
+        }
+        if (ext || bulk) {
+          results[current] = {
+            ...(bulk || {}),
+            ...(ext || {}),
+            size: ext?.size ?? bulk?.size,
+            spaceTaken: ext?.spaceTaken ?? bulk?.spaceTaken,
+            takesUpSpace: ext?.takesUpSpace ?? bulk?.takesUpSpace,
+            isOriginalQuality: ext?.isOriginalQuality ?? bulk?.isOriginalQuality,
+            fileName: ext?.fileName ?? bulk?.fileName,
+            timestamp: ext?.timestamp ?? bulk?.timestamp,
+            timezoneOffset: ext?.timezoneOffset ?? bulk?.timezoneOffset,
+          }
+        } else {
           results[current] = null
         }
       }

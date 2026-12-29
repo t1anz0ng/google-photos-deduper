@@ -295,17 +295,29 @@ export function PhotoViewerModal({
     [items, exifByKey]
   )
 
-  const maxFileSize = useMemo(() => {
-    let max = 0
-    let count = 0
+  const { maxFileSize, maxPixels } = useMemo(() => {
+    let maxSz = 0
+    let countSz = 0
+    let maxPx = 0
+    let countPx = 0
     for (const it of items) {
       const sz = exifByKey[it.mediaKey]?.size ?? it.size ?? 0
       if (sz > 0) {
-        count++
-        if (sz > max) max = sz
+        countSz++
+        if (sz > maxSz) maxSz = sz
+      }
+      const w = exifByKey[it.mediaKey]?.resWidth ?? it.resWidth ?? 0
+      const h = exifByKey[it.mediaKey]?.resHeight ?? it.resHeight ?? 0
+      const px = w * h
+      if (px > 0) {
+        countPx++
+        if (px > maxPx) maxPx = px
       }
     }
-    return count > 1 ? max : 0
+    return {
+      maxFileSize: countSz > 1 ? maxSz : 0,
+      maxPixels: countPx > 1 ? maxPx : 0,
+    }
   }, [items, exifByKey])
 
   if (items.length === 0) return null
@@ -318,6 +330,9 @@ export function PhotoViewerModal({
   const currentExif = exifByKey[item.mediaKey]
   const currentSize = currentExif?.size ?? item.size ?? 0
   const isLargestSize = maxFileSize > 0 && currentSize === maxFileSize
+  const currentW = currentExif?.resWidth ?? item.resWidth ?? 0
+  const currentH = currentExif?.resHeight ?? item.resHeight ?? 0
+  const isHighestRes = maxPixels > 0 && currentW * currentH === maxPixels
 
   const takenDate = item.timestamp
     ? new Date(item.timestamp).toLocaleDateString(undefined, {
@@ -507,6 +522,7 @@ export function PhotoViewerModal({
               loading={exifLoadingKeys.has(item.mediaKey)}
               variant="viewer"
               isLargestSize={isLargestSize}
+              isHighestRes={isHighestRes}
               groupTimestamps={groupTimestamps}
             />
           </Box>

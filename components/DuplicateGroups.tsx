@@ -207,19 +207,31 @@ const DuplicateGroupRow = memo(function DuplicateGroupRow({
     onRequestExif(group.mediaKeys)
   }, [showExif, onRequestExif, group.mediaKeys])
 
-  // Determine the largest known file size in the group so we can highlight it
-  const maxFileSize = useMemo(() => {
-    if (!showExif) return 0
-    let max = 0
-    let countWithSize = 0
+  // Determine the largest known file size and highest resolution in the group
+  const { maxFileSize, maxPixels } = useMemo(() => {
+    if (!showExif) return { maxFileSize: 0, maxPixels: 0 }
+    let maxSz = 0
+    let countSz = 0
+    let maxPx = 0
+    let countPx = 0
     for (const key of group.mediaKeys) {
       const sz = exifByKey[key]?.size ?? mediaItems[key]?.size ?? 0
       if (sz > 0) {
-        countWithSize++
-        if (sz > max) max = sz
+        countSz++
+        if (sz > maxSz) maxSz = sz
+      }
+      const w = exifByKey[key]?.resWidth ?? mediaItems[key]?.resWidth ?? 0
+      const h = exifByKey[key]?.resHeight ?? mediaItems[key]?.resHeight ?? 0
+      const px = w * h
+      if (px > 0) {
+        countPx++
+        if (px > maxPx) maxPx = px
       }
     }
-    return countWithSize > 1 ? max : 0
+    return {
+      maxFileSize: countSz > 1 ? maxSz : 0,
+      maxPixels: countPx > 1 ? maxPx : 0,
+    }
   }, [showExif, group.mediaKeys, exifByKey, mediaItems])
 
   const groupTimestamps = useMemo(() => {
@@ -290,6 +302,9 @@ const DuplicateGroupRow = memo(function DuplicateGroupRow({
           const isExifLoading = exifLoadingKeys.has(key)
           const itemSize = exif?.size ?? item.size ?? 0
           const isLargestSize = maxFileSize > 0 && itemSize === maxFileSize
+          const itemW = exif?.resWidth ?? item.resWidth ?? 0
+          const itemH = exif?.resHeight ?? item.resHeight ?? 0
+          const isHighestRes = maxPixels > 0 && itemW * itemH === maxPixels
 
           return (
             <Box
@@ -338,10 +353,11 @@ const DuplicateGroupRow = memo(function DuplicateGroupRow({
                     {item.resWidth && item.resHeight && (
                       <Typography
                         variant="caption"
-                        color="text.secondary"
                         sx={{
                           fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
                           fontVariantNumeric: "tabular-nums",
+                          fontWeight: isHighestRes ? 700 : 400,
+                          color: isHighestRes ? "success.main" : "text.secondary",
                         }}>
                         {item.resWidth}×{item.resHeight}
                       </Typography>
@@ -374,6 +390,7 @@ const DuplicateGroupRow = memo(function DuplicateGroupRow({
                         loading={isExifLoading}
                         variant="card"
                         isLargestSize={isLargestSize}
+                        isHighestRes={isHighestRes}
                         groupTimestamps={groupTimestamps}
                       />
                     )}

@@ -31,6 +31,8 @@ interface ExifPanelProps {
   variant: "card" | "viewer"
   /** Optional: highlight when this item has the largest file size in its group. */
   isLargestSize?: boolean
+  /** Optional: highlight when this item has the highest resolution in its group. */
+  isHighestRes?: boolean
   /** Optional: taken timestamps of all items in the same duplicate group. */
   groupTimestamps?: number[]
 }
@@ -42,6 +44,7 @@ function MetaRow({
   dark,
   mono,
   highlight,
+  muted,
 }: {
   icon: React.ReactNode
   label?: string
@@ -49,6 +52,7 @@ function MetaRow({
   dark?: boolean
   mono?: boolean
   highlight?: boolean
+  muted?: boolean
 }) {
   return (
     <Box
@@ -89,7 +93,7 @@ function MetaRow({
           title={value}
           sx={{
             display: "block",
-            fontSize: dark ? 12 : 11,
+            fontSize: dark ? (muted ? 11.5 : 12.5) : muted ? 10.5 : 11,
             lineHeight: 1.35,
             fontFamily: mono ? "ui-monospace, SFMono-Regular, Menlo, monospace" : undefined,
             fontVariantNumeric: mono ? "tabular-nums" : undefined,
@@ -98,9 +102,13 @@ function MetaRow({
               ? dark
                 ? "#6EE7B7"
                 : "success.main"
-              : dark
-                ? "rgba(255,255,255,0.9)"
-                : "text.secondary",
+              : muted
+                ? dark
+                  ? "rgba(255,255,255,0.58)"
+                  : "text.disabled"
+                : dark
+                  ? "rgba(255,255,255,0.92)"
+                  : "text.secondary",
             wordBreak: "break-word",
           }}>
           {value}
@@ -116,6 +124,7 @@ export function ExifPanel({
   loading,
   variant,
   isLargestSize,
+  isHighestRes,
   groupTimestamps,
 }: ExifPanelProps) {
   const dark = variant === "viewer"
@@ -195,19 +204,23 @@ export function ExifPanel({
                   alignItems: "center",
                   flexWrap: "wrap",
                   gap: 0.5,
+                  mb: 0.25,
                 }}>
                 {fileSize && (
                   <Chip
                     label={fileSize}
                     size="small"
-                    variant="outlined"
+                    variant={isLargestSize ? "filled" : "outlined"}
                     color={isLargestSize ? "success" : "default"}
                     sx={{
-                      height: 18,
-                      fontSize: 10,
+                      height: 20,
+                      fontSize: 11,
                       fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
-                      fontWeight: isLargestSize ? 600 : 500,
-                      "& .MuiChip-label": { px: 0.75 },
+                      fontWeight: isLargestSize ? 700 : 500,
+                      bgcolor: isLargestSize ? "rgba(5, 150, 105, 0.14)" : undefined,
+                      color: isLargestSize ? "#047857" : "text.secondary",
+                      borderColor: isLargestSize ? "rgba(5, 150, 105, 0.45)" : "divider",
+                      "& .MuiChip-label": { px: 0.85 },
                     }}
                   />
                 )}
@@ -218,17 +231,23 @@ export function ExifPanel({
                     color={isOriginal ? "primary" : "default"}
                     variant={isOriginal ? "filled" : "outlined"}
                     sx={{
-                      height: 18,
-                      fontSize: 10,
-                      "& .MuiChip-label": { px: 0.75 },
+                      height: 20,
+                      fontSize: 10.5,
+                      fontWeight: isOriginal ? 600 : 400,
+                      opacity: isOriginal ? 1 : 0.8,
+                      "& .MuiChip-label": { px: 0.8 },
                     }}
                   />
                 )}
                 {megapixels && (
                   <Typography
                     variant="caption"
-                    color="text.disabled"
-                    sx={{ fontSize: 10, fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace" }}>
+                    sx={{
+                      fontSize: 10.5,
+                      fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+                      fontWeight: isHighestRes ? 700 : 400,
+                      color: isHighestRes ? "success.main" : "text.disabled",
+                    }}>
                     {megapixels}
                   </Typography>
                 )}
@@ -279,6 +298,7 @@ export function ExifPanel({
               <MetaRow
                 icon={<CameraAltOutlinedIcon />}
                 value={cameraName}
+                muted
               />
             )}
 
@@ -287,6 +307,7 @@ export function ExifPanel({
                 icon={<Box component="span" sx={{ width: 13 }} />}
                 value={exposure}
                 mono
+                muted
               />
             )}
 
@@ -294,6 +315,7 @@ export function ExifPanel({
               <MetaRow
                 icon={<DevicesOutlinedIcon />}
                 value={source}
+                muted
               />
             )}
 
@@ -301,6 +323,7 @@ export function ExifPanel({
               <MetaRow
                 icon={<LocationOnOutlinedIcon />}
                 value={location}
+                muted
               />
             )}
 
@@ -308,6 +331,7 @@ export function ExifPanel({
               <MetaRow
                 icon={<CollectionsOutlinedIcon />}
                 value={albums.join(", ")}
+                muted
               />
             )}
 
@@ -413,6 +437,7 @@ export function ExifPanel({
               <MetaRow
                 dark
                 mono
+                highlight={isHighestRes}
                 icon={<StorageOutlinedIcon />}
                 label="Dimensions"
                 value={`${width} × ${height}${megapixels ? ` (${megapixels})` : ""}`}
@@ -488,6 +513,7 @@ export function ExifPanel({
             {cameraName && (
               <MetaRow
                 dark
+                muted
                 icon={<CameraAltOutlinedIcon />}
                 label="Camera"
                 value={cameraName}
@@ -497,6 +523,7 @@ export function ExifPanel({
               <MetaRow
                 dark
                 mono
+                muted
                 icon={<CameraAltOutlinedIcon />}
                 label="Exposure"
                 value={exposure}
@@ -505,6 +532,7 @@ export function ExifPanel({
             {source && (
               <MetaRow
                 dark
+                muted
                 icon={<DevicesOutlinedIcon />}
                 label="Uploaded from"
                 value={source}
