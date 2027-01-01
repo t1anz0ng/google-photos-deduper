@@ -495,3 +495,44 @@ describe("PhotoViewerModal — EXIF inspector", () => {
     expect(screen.queryByTestId("viewer-exif-panel")).not.toBeInTheDocument()
   })
 })
+
+// ============================================================
+// Videos
+// ============================================================
+
+describe("PhotoViewerModal — videos", () => {
+  const video = makeItem("vid1", { duration: 5000, fileName: "vid1.mov" })
+
+  it("renders a player for videos and an image for photos", () => {
+    const { unmount } = wrap(<PhotoViewerModal {...defaultProps} items={[video]} />)
+    expect(screen.getByTestId("viewer-video")).toHaveAttribute("src", `${video.thumb}=m22`)
+    unmount()
+    wrap(<PhotoViewerModal {...defaultProps} />)
+    expect(screen.queryByTestId("viewer-video")).not.toBeInTheDocument()
+  })
+
+  it("falls back through renditions to the original, then shows a message", () => {
+    wrap(<PhotoViewerModal {...defaultProps} items={[video]} />)
+    fireEvent.error(screen.getByTestId("viewer-video"))
+    expect(screen.getByTestId("viewer-video")).toHaveAttribute("src", `${video.thumb}=m18`)
+    fireEvent.error(screen.getByTestId("viewer-video"))
+    expect(screen.getByTestId("viewer-video")).toHaveAttribute("src", `${video.thumb}=dv`)
+    fireEvent.error(screen.getByTestId("viewer-video"))
+    expect(screen.queryByTestId("viewer-video")).not.toBeInTheDocument()
+    expect(screen.getByRole("alert")).toHaveTextContent(/can't be played/)
+  })
+
+  it("requests and shows the file size with the EXIF inspector closed", () => {
+    const onRequestExif = vi.fn()
+    wrap(
+      <PhotoViewerModal
+        {...defaultProps}
+        items={[video, makeItem("img1")]}
+        onRequestExif={onRequestExif}
+        exifByKey={{ vid1: { mediaKey: "vid1", size: 12_826_687 } }}
+      />
+    )
+    expect(onRequestExif).toHaveBeenCalledWith(["vid1"])
+    expect(screen.getByTestId("viewer-file-size")).toHaveTextContent("12 MB")
+  })
+})

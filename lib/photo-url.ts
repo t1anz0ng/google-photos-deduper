@@ -12,3 +12,13 @@ export function buildThumbUrl(
   const { width, height } = size;
   return width ? `${thumb}=w${width}-h${height}` : `${thumb}=h${height}`;
 }
+
+/**
+ * Playable URLs for a video item, in order of preference: 720p H.264, 360p
+ * H.264, then the original file. Google has no transcodes for many short or
+ * recent videos (those URLs 404), and the original may be HEVC, which not every
+ * machine can decode — so players must fall through on error.
+ */
+export function buildVideoUrls(thumb: string): string[] {
+  return [`${thumb}=m22`, `${thumb}=m18`, `${thumb}=dv`];
+}

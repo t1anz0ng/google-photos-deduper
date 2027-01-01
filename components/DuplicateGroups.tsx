@@ -19,6 +19,7 @@ import { ExifPanel } from "./ExifPanel"
 import { PhotoViewerModal } from "./PhotoViewerModal"
 import { useBlobUrl } from "./useBlobUrl"
 import { isWholeGroupTrashed } from "../lib/kept-overrides"
+import { formatFileSize } from "../lib/exif"
 import { buildThumbUrl } from "../lib/photo-url"
 import { m3Tokens } from "../lib/theme"
 import type { DuplicateGroup, GpdItemExif, GpdMediaItem } from "../lib/types"
@@ -203,15 +204,19 @@ const DuplicateGroupRow = memo(function DuplicateGroupRow({
 }: DuplicateGroupRowProps) {
   const allTrashed = isWholeGroupTrashed(keptSet)
 
-  // Lazily fetch EXIF for this group's items whenever the switch is turned on
+  // Lazily fetch EXIF for this group's items whenever the switch is turned on.
+  // Videos are always fetched because their file size is shown either way (the
+  // library listing used by the scan doesn't include sizes).
   useEffect(() => {
-    if (!showExif || !onRequestExif) return
-    onRequestExif(group.mediaKeys)
-  }, [showExif, onRequestExif, group.mediaKeys])
+    if (!onRequestExif) return
+    const keys = showExif
+      ? group.mediaKeys
+      : group.mediaKeys.filter((key) => mediaItems[key]?.duration)
+    if (keys.length > 0) onRequestExif(keys)
+  }, [showExif, onRequestExif, group.mediaKeys, mediaItems])
 
   // Determine the largest known file size and highest resolution in the group
   const { maxFileSize, maxPixels } = useMemo(() => {
-    if (!showExif) return { maxFileSize: 0, maxPixels: 0 }
     let maxSz = 0
     let countSz = 0
     let maxPx = 0
@@ -232,7 +237,7 @@ const DuplicateGroupRow = memo(function DuplicateGroupRow({
     }
     return {
       maxFileSize: countSz > 1 ? maxSz : 0,
-      maxPixels: countPx > 1 ? maxPx : 0,
+      maxPixels: showExif && countPx > 1 ? maxPx : 0,
     }
   }, [showExif, group.mediaKeys, exifByKey, mediaItems])
 
@@ -364,6 +369,20 @@ const DuplicateGroupRow = memo(function DuplicateGroupRow({
                         {item.resWidth}×{item.resHeight}
                       </Typography>
                     )}
+                    {!showExif && item.duration && itemSize > 0 ? (
+                      <Typography
+                        data-testid={`file-size-${key}`}
+                        variant="caption"
+                        display="block"
+                        sx={{
+                          fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+                          fontVariantNumeric: "tabular-nums",
+                          fontWeight: isLargestSize ? 700 : 400,
+                          color: isLargestSize ? "success.main" : "text.secondary",
+                        }}>
+                        {formatFileSize(itemSize)}
+                      </Typography>
+                    ) : null}
                     {!showExif && item.timestamp ? (
                       <Typography variant="caption" color="text.secondary" display="block">
                         <span style={{ opacity: 0.6 }}>Taken </span>

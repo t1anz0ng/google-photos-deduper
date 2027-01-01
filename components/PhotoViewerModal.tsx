@@ -18,7 +18,8 @@ import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined"
 import OpenInNewIcon from "@mui/icons-material/OpenInNew"
 import StarIcon from "@mui/icons-material/Star"
 import { ExifPanel } from "./ExifPanel"
-import { buildThumbUrl } from "../lib/photo-url"
+import { formatFileSize } from "../lib/exif"
+import { buildThumbUrl, buildVideoUrls } from "../lib/photo-url"
 import { m3Tokens } from "../lib/theme"
 import type { GpdItemExif, GpdMediaItem } from "../lib/types"
 
@@ -114,6 +115,54 @@ function FullResImage({ item, blobUrl }: FullResImageProps) {
   )
 }
 
+/**
+ * Streams a video directly from Google Photos. Unlike images this does not go
+ * through a blob: host_permissions let the element send cookies itself, and the
+ * redirect target (googlevideo.com) would be blocked by CORS in fetch().
+ */
+function VideoPlayer({ item, posterUrl }: { item: GpdMediaItem; posterUrl: string | undefined }) {
+  const urls = useMemo(() => buildVideoUrls(item.thumb), [item.thumb])
+  const [urlIndex, setUrlIndex] = useState(0)
+
+  if (urlIndex >= urls.length) {
+    return (
+      <Box sx={{ position: "relative", width: "100%", height: "100%" }}>
+        <FullResImage item={item} blobUrl={posterUrl} />
+        <Typography
+          role="alert"
+          variant="body2"
+          sx={{
+            position: "absolute",
+            bottom: 24,
+            left: "50%",
+            transform: "translateX(-50%)",
+            px: 2,
+            py: 1,
+            borderRadius: 2,
+            color: "white",
+            bgcolor: "rgba(0,0,0,0.7)",
+          }}>
+          This video can't be played here. Open it in Google Photos instead.
+        </Typography>
+      </Box>
+    )
+  }
+
+  return (
+    <video
+      data-testid="viewer-video"
+      aria-label={item.fileName || item.mediaKey}
+      src={urls[urlIndex]}
+      poster={posterUrl}
+      controls
+      playsInline
+      preload="metadata"
+      onError={() => setUrlIndex((i) => i + 1)}
+      style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }}
+    />
+  )
+}
+
 function usePrefetchNextGroup(nextItems: GpdMediaItem[]) {
   useEffect(() => {
     if (nextItems.length === 0) return
@@ -201,10 +250,12 @@ export function PhotoViewerModal({
     setLocalInfoOpen(showExif)
   }, [showExif])
 
-  // Lazily fetch EXIF for the group when the inspector is open
+  // Lazily fetch EXIF for the group when the inspector is open. Videos are
+  // always fetched because their file size is shown even without the inspector.
   useEffect(() => {
-    if (!open || !infoOpen || !onRequestExif || items.length === 0) return
-    onRequestExif(items.map((i) => i.mediaKey))
+    if (!open || !onRequestExif) return
+    const keys = items.filter((i) => infoOpen || i.duration).map((i) => i.mediaKey)
+    if (keys.length > 0) onRequestExif(keys)
   }, [open, infoOpen, onRequestExif, items])
 
   // Preload all images in the group up front
@@ -481,7 +532,15 @@ export function PhotoViewerModal({
               width: "100%",
               height: "100%",
             }}>
-            <FullResImage item={item} blobUrl={blobUrls[item.mediaKey]} />
+            {item.duration ? (
+              <VideoPlayer
+                key={item.mediaKey}
+                item={item}
+                posterUrl={blobUrls[item.mediaKey]}
+              />
+            ) : (
+              <FullResImage item={item} blobUrl={blobUrls[item.mediaKey]} />
+            )}
           </Box>
 
           {/* Next */}
@@ -553,6 +612,18 @@ export function PhotoViewerModal({
                 fontVariantNumeric: "tabular-nums",
               }}>
               {item.resWidth}×{item.resHeight}
+            </Typography>
+          )}
+          {!!item.duration && currentSize > 0 && (
+            <Typography
+              data-testid="viewer-file-size"
+              variant="caption"
+              sx={{
+                color: isLargestSize ? "#6EE7B7" : "rgba(255,255,255,0.7)",
+                fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+                fontVariantNumeric: "tabular-nums",
+              }}>
+              {formatFileSize(currentSize)}
             </Typography>
           )}
           {takenDate && (

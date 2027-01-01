@@ -492,3 +492,23 @@ describe("DuplicateGroups — EXIF switch", () => {
     expect(screen.getByText("Tokyo")).toBeInTheDocument()
   })
 })
+
+describe("DuplicateGroups — video file size", () => {
+  it("requests and shows video sizes even when EXIF is off, but not photos", () => {
+    const onRequestExif = vi.fn()
+    wrap(
+      <DuplicateGroups
+        {...defaultProps}
+        mediaItems={{
+          ...defaultProps.mediaItems,
+          img1: { ...defaultProps.mediaItems.img1, duration: 5000 },
+        }}
+        showExif={false}
+        onRequestExif={onRequestExif}
+        exifByKey={{ img1: { mediaKey: "img1", size: 12_826_687 } }}
+      />
+    )
+    expect(onRequestExif.mock.calls).toEqual([[["img1"]]])
+    expect(screen.getByTestId("file-size-img1")).toHaveTextContent("12 MB")
+  })
+})

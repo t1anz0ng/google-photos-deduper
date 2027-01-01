@@ -46,3 +46,6 @@ docs/*
 # Local Chrome Debug Profiles
 .chrome-profile/
 
+
+# Local worktrees
+.worktree/

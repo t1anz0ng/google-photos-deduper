@@ -990,7 +990,7 @@ export default function App() {
               onTrash={handleTrash}
               onRescan={handleReset}
             />
-            {showExif && exifError && (
+            {exifError && (
               <Alert
                 severity="warning"
                 onClose={clearExifError}
