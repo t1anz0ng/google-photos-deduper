@@ -19,7 +19,7 @@ Fork of `mtalcott/google-photos-deduper` renamed **Google Photos Deduper EXIF**.
 - **Generated file diff**: `npm run build` / `build:worker` regenerates `scripts/embedder-worker.js` using the local esbuild version. Revert it (`git checkout -- scripts/embedder-worker.js`) unless `workers/embedder.worker.ts` changed.
 - **Screenshots**: `.gitignore` ignores `docs/*` except `docs/screenshots/`, where README screenshots live (`results-exif-on.png`, `results-exif-off.png`, `viewer-exif-sidebar.png`).
 - **Upstream submodule**: `Google-Photos-Toolkit/` has 3 pre-existing `tsc` errors; check changes against `npm test` and `npm run build`.
-- **Versioning**: The fork uses its own version line starting at `3.0.0` (upstream stays on 2.x), with plain `vX.Y.Z` tags. Pushing a tag runs `.github/workflows/release.yml`, which builds and publishes the GitHub release.
+- **Versioning**: The fork uses its own version line starting at `3.0.0` (upstream stays on 2.x), with plain `vX.Y.Z` tags. Pushing the `v3.0.0` tag did not trigger `.github/workflows/release.yml` on this fork, so check `gh run list` after tagging; if nothing runs, `npm run package` and `gh release create` with the zip named `google-photos-deduper.zip` (the README links to that name).
 - **GitHub CLI default repo**: `gh` may default to upstream (`mtalcott/google-photos-deduper`). Always pass `--repo t1anz0ng/google-photos-deduper` for fork releases/issues.
 
 ## Verification
